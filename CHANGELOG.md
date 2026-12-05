@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Email Logs CSV downloads now include all rows that match the active filters, across every page of results.
+- CSV exports preserve literal backslashes and escape embedded quotes without PHP 8.4 deprecation warnings.
+
+### Changed
+- Raised the minimum WordPress version to 5.7, which introduced the hook EnjinMel SMTP uses to route email.
+- Restored PHP 7.4 compatibility for development dependencies and updated the test suite for newer PHP versions.
+
 ## [0.2.5] - 2026-05-26
 
 ### Fixed

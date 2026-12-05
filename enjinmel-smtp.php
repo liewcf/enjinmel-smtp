@@ -10,9 +10,8 @@
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: enjinmel-smtp
  * Domain Path: /languages
- * Requires at least: 5.3
+ * Requires at least: 5.7
  * Requires PHP: 7.4
- * Tested up to: 7.0
  *
  * @package EnjinMel_SMTP
  */

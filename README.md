@@ -1,13 +1,13 @@
 # EnjinMel SMTP
 
-[![WordPress Compatibility](https://img.shields.io/badge/wordpress-5.3%2B-blue.svg)](https://wordpress.org/)
+[![WordPress Compatibility](https://img.shields.io/badge/wordpress-5.7%2B-blue.svg)](https://wordpress.org/)
 [![PHP Version](https://img.shields.io/badge/php-7.4%2B-purple.svg)](https://www.php.net/)
 [![License](https://img.shields.io/badge/license-GPLv2%2B-green.svg)](LICENSE.txt)
-[![Version](https://img.shields.io/badge/version-0.2.5-blue.svg)](https://github.com/liewcf/enjinmel-smtp/releases/tag/v0.2.5)
+[![Version](https://img.shields.io/badge/version-0.2.5-blue.svg)](https://wordpress.org/plugins/enjinmel-smtp/)
 
 Replace WordPress's default email sending with the Enginemailer REST API for improved deliverability and reliability.
 
-> **Latest Release (v0.2.5):** WordPress 7.0 compatibility release that restores legacy EngineMail upgrade paths, hardens test-email validation, and aligns the WordPress test stack. [Release Notes](RELEASE-NOTES-v0.2.5.md) | [Download](https://github.com/liewcf/enjinmel-smtp/releases/tag/v0.2.5)
+> **Latest Release (v0.2.5):** WordPress 7.0 compatibility release that restores legacy EngineMail upgrade paths, hardens test-email validation, and aligns the WordPress test stack. [Release Notes](RELEASE-NOTES-v0.2.5.md) | [Download 0.2.5 from WordPress.org](https://downloads.wordpress.org/plugin/enjinmel-smtp.0.2.5.zip)
 
 > **Important:** This plugin is an independent WordPress integration and is not affiliated with or endorsed by Enginemailer.
 
@@ -32,7 +32,7 @@ This plugin connects your WordPress site to the Enginemailer service API.
 
 ## Requirements
 
-- **WordPress:** 5.3 or higher
+- **WordPress:** 5.7 or higher
 - **PHP:** 7.4 or higher
 - **Enginemailer API Key:** Available at [https://portal.enginemailer.com/Account/APIs](https://portal.enginemailer.com/Account/APIs)
 

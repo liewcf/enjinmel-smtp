@@ -1,8 +1,8 @@
 === EnjinMel SMTP ===
 Contributors: lcf
 Tags: email, smtp, transactional email, wp_mail, email delivery
-Requires at least: 5.3
-Tested up to: 7.0
+Requires at least: 5.7
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 0.2.5
 License: GPLv2 or later

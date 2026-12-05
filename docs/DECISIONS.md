@@ -4,7 +4,7 @@ description: Important project, product, technical, process, or content decision
 doc_type: decision_log
 status: active
 created: 2026-07-03
-updated: 2026-07-15
+updated: 2026-12-05
 tags:
   - project-memory
   - decisions
@@ -41,3 +41,7 @@ related:
 - Use one static `assets/js/settings.js` file for both settings-page interactions and enqueue it only on `toplevel_page_enjinmel_smtp`. Supply the AJAX URL, action, nonce, and translated strings with `wp_localize_script()`. Rationale: this directly addresses the manual-review requirement, avoids duplicate assets, and keeps executable JavaScript out of PHP-rendered markup.
 - Keep the plugin name, slug, text domain, and version at `EnjinMel SMTP`, `enjinmel-smtp`, and `0.2.5` during the pending review. Rationale: the 2026-07-14 manual review listed only script enqueuing and external-service disclosure; changing established identifiers would add unrelated compatibility and reservation work.
 - Document the default Enginemailer request data precisely in `readme.txt`, including the API key, addresses, sender, subject, body, optional identifiers, and attachment contents, together with the service's official Terms of Service and Privacy Policy links.
+
+## 2026-12-05
+
+- Require WordPress 5.7 for the next release. It introduced the `pre_wp_mail` hook the plugin uses for mail routing. Local smoke tests on PHP 7.4.33 confirmed successful routing through the Enginemailer mock on WordPress 5.7. WordPress 5.3 attempted the disabled local mail fallback. [WordPress hook reference](https://developer.wordpress.org/reference/hooks/pre_wp_mail/)

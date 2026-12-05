@@ -4,7 +4,7 @@ description: Current tasks, blockers, verification state, and recommended next a
 doc_type: task_state
 status: active
 created: 2026-07-03
-updated: 2026-08-19
+updated: 2026-12-05
 tags:
   - project-memory
   - tasks
@@ -25,15 +25,16 @@ related:
 - [x] Verify EnjinMel SMTP `0.2.5` compatibility with WordPress 7.1 (RC4, 2026-08-19; no code changes needed).
 - [x] Declare the `$admin_user` property in `tests/unit/AJAX_Handler_Test.php` to silence the PHP 8.2+ dynamic-property deprecation; re-verified the full suite against WordPress 7.1-RC4 with zero risky tests.
 - [ ] Commit the staged WordPress.org banner and PNG icon fallback assets, then verify the public plugin page after CDN propagation.
-- [ ] After WordPress 7.1 final ships and stabilizes, bump `Tested up to` to 7.1 in `readme.txt`, the plugin header, and README.md, then decide whether to release as `0.2.6` or fold into the next release.
+- [ ] Follow the [local release plan](../tasks/plan.md) for `da8a355`. The patched Composer toolchain, WordPress 7.1.5 smoke test and two-PHP PHPUnit rehearsal passed. The approved WordPress 5.7 minimum is recorded in local metadata and passed the PHP 7.4.33 smoke test. The official upgrade ZIP and temporary package manifest were verified.
 
 ## Blockers
 
 - Publishing the remaining visual assets is an externally visible SVN action that requires maintainer approval.
+- The final compatibility run awaits WordPress 7.2 final.
 
 ## Recommended Next Action
 
-- After WordPress 7.1 final ships (scheduled 2026-08-19), bump `Tested up to` to 7.1 in `readme.txt`, the plugin header, and README.md. The 7.1-RC4 verification (2026-08-19) required no code changes, so the bump is metadata-only unless the 7.1 final differs from RC4.
+- Rerun compatibility when WordPress 7.2 final is available. Use that evidence to finalize the release metadata and test the exact ZIP.
 
 ## Done
 

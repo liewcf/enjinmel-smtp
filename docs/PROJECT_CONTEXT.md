@@ -4,7 +4,7 @@ description: Stable project facts, structure, workflows, resources, and constrai
 doc_type: context
 status: stable
 created: 2026-07-03
-updated: 2026-08-19
+updated: 2026-12-05
 tags:
   - project-memory
   - context
@@ -24,7 +24,7 @@ related:
 
 - Project purpose: WordPress plugin that intercepts `wp_mail()` and sends mail through the Enginemailer REST API for EnjinMel SMTP.
 - Primary users: WordPress site owners/admins who need transactional email delivery via Enginemailer; future maintainers preparing WordPress.org-compatible releases.
-- Current status: EnjinMel SMTP `0.2.5` is published on WordPress.org as of 2026-07-16. Plugin ID: 335769; slug: `enjinmel-smtp`. The separate Plugin Directory asset SVN checkout has the icon and screenshots committed in revision `3609733`; banner and PNG icon fallback files remain staged for a follow-up asset-only commit. WordPress 7.1 compatibility was verified against 7.1-RC4 on 2026-08-19 (Docker, PHP 8.3, MySQL 8.4) with no code changes required; `Tested up to` metadata still reads 7.0 pending the 7.1 final release.
+- WordPress.org publishes EnjinMel SMTP `0.2.5` with plugin ID `335769` and slug `enjinmel-smtp`. The separate Plugin Directory asset SVN checkout holds the icon and screenshots in revision `3609733`. The banner and PNG icon fallback remain staged for a follow-up asset commit. The local patch passed a WordPress 7.1.5 smoke test and awaits final WordPress 7.2 testing.
 
 ## Architecture
 
@@ -55,7 +55,7 @@ related:
 ## Constraints
 
 - Target PHP compatibility is 7.4+; avoid newer PHP syntax.
-- WordPress compatibility is declared as Requires at least 5.3 and Tested up to 7.0 in the plugin header and WordPress readme.
+- The local plugin header and WordPress readme declare `Requires at least: 5.7`. The WordPress 5.7 minimum matches the introduction of `pre_wp_mail` and the verified local smoke test. `Tested up to` appears only in `readme.txt` and is set to 7.1, backed by the WordPress 7.1.5 checks.
 - Follow WordPress Coding Standards and the security guidance in `AGENTS.md`.
 - Use WordPress APIs for HTTP, options, sanitization, escaping, admin actions, and database access where applicable.
 - Do not store secrets, API keys, credentials, database dumps, or sensitive personal data in project memory.

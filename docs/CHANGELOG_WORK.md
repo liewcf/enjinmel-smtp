@@ -4,7 +4,7 @@ description: Dated notes on changed files, deliverables, tooling, checks, and ve
 doc_type: work_log
 status: active
 created: 2026-07-03
-updated: 2026-08-19
+updated: 2026-12-05
 tags:
   - project-memory
   - changelog
@@ -20,6 +20,15 @@ related:
 ---
 
 # Work Changelog
+
+## 2026-12-05
+
+- Ran [release plan](../tasks/plan.md) tasks 1–3 against local `da8a355` using disposable Docker sites with external HTTP and system mail disabled. WordPress 5.3 and 5.7 on PHP 7.4.33 activated and exported 13 of 13 filtered rows. WordPress 5.3 skipped the Enginemailer mock and attempted the disabled local fallback. WordPress 5.7 reached the mock and logged success.
+- Updated the local `composer.lock` to PHP_CodeSniffer 3.13.6, PHPCSUtils 1.2.3, WordPress Coding Standards 3.4.1, and PHPCSExtra 1.5.1. Fresh installs and lint passed on PHP 7.4.33 and 8.6.0. Composer validation passed and the audit reported zero security advisories, two existing abandoned development packages, and no runtime Composer packages.
+- On WordPress 7.1.5 and PHP 8.4.28, settings saved in the browser and mocked `wp_mail()` success and rejection produced `sent` and `failed` logs. The browser export included 13 of 13 expected rows with no extras even though page one showed 10. Search punctuation, quotes, and backslashes survived the CSV round trip. No real email was sent or release action taken.
+- Raised the local minimum to WordPress 5.7 in the plugin header and both readmes, and recorded the decision in the unreleased changelog and release plan.
+- Prepared the remaining release work while WordPress 7.2 final was pending. The full local suite passed on stable WordPress 7.1.5 with PHP 7.4.33 and 8.4.28 using the updated lockfile. Both runs reported 53 tests and 170 assertions. Added the CSV and PHP compatibility notes to the unreleased changelog. Pointed the README download link to the official `0.2.5` ZIP and verified HTTP 200, ZIP integrity, and the installed-version header.
+- Plugin Check flagged the outdated `Tested up to: 7.0` value and its duplication in the PHP header. Set `Tested up to: 7.1` in `readme.txt` and removed the duplicate. The temporary Pressship rehearsal ZIP contained 13 matching runtime files and excluded development files, local SVN files, and directory artwork. SHA-256 `b933387bacb70cd9d4091fd77f3564a86b19c0239fdd072173880b944843f98f`. Local verification of the unpacked ZIP passed. Pressship reported an unparsed-output warning for Plugin Check's success message. The remote readme validator was skipped for the local-only run. The final release ZIP still needs to be built after task 4 and the version decision.
 
 ## 2026-08-19
 
