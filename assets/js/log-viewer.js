@@ -10,7 +10,6 @@ jQuery(document).ready(function($) {
 		bindEvents: function() {
 			$('#cb-select-all-1, #cb-select-all-2').on('change', this.toggleAllCheckboxes);
 			$('#doaction').on('click', this.handleBulkAction);
-			$('#export-csv').on('click', this.handleExport);
 			$('#clear-all-logs').on('click', this.handleClearAll);
 			$('.enjinmel-logs-table tbody').on('change', 'input[type="checkbox"]', this.syncSelectAll);
 		},
@@ -80,16 +79,6 @@ jQuery(document).ready(function($) {
 					alert(enjinmelSmtpLogViewer.strings.deleteFailed);
 				}
 			});
-		},
-
-		handleExport: function(e) {
-			e.preventDefault();
-			
-			var currentUrl = window.location.href;
-			var separator = currentUrl.indexOf('?') !== -1 ? '&' : '?';
-			var exportUrl = currentUrl + separator + 'action=enjinmel_smtp_export_logs&nonce=' + enjinmelSmtpLogViewer.nonce;
-			
-			window.location.href = exportUrl;
 		},
 
 		handleClearAll: function(e) {

@@ -10,6 +10,9 @@
         "yoast/phpunit-polyfills": "^4.0"
     },
     "config": {
+        "platform": {
+            "php": "7.4.0"
+        },
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
         }

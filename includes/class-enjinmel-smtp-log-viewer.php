@@ -64,7 +64,7 @@ class EnjinMel_SMTP_Log_Viewer {
 			'enjinmel-smtp-log-viewer',
 			plugins_url( '../assets/js/log-viewer.js', __FILE__ ),
 			array( 'jquery' ),
-			'0.1.0',
+			'0.1.1',
 			true
 		);
 
@@ -98,7 +98,17 @@ class EnjinMel_SMTP_Log_Viewer {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'enjinmel-smtp' ) );
 		}
 
-		$logs_data = self::get_logs();
+		$logs_data  = self::get_logs();
+		$export_url = add_query_arg(
+			array_merge(
+				array(
+					'action' => 'enjinmel_smtp_export_logs',
+					'nonce'  => wp_create_nonce( 'enjinmel_smtp_log_viewer' ),
+				),
+				array_map( 'rawurlencode', $logs_data['filters'] )
+			),
+			admin_url( 'admin-ajax.php' )
+		);
 		?>
 		<div class="wrap">
 			<h1><?php echo esc_html__( 'Email Logs', 'enjinmel-smtp' ); ?></h1>
@@ -115,8 +125,8 @@ class EnjinMel_SMTP_Log_Viewer {
 						class="button action"><?php echo esc_html__( 'Apply', 'enjinmel-smtp' ); ?></button>
 				</div>
 				<div class="alignleft actions">
-					<button type="button" id="export-csv"
-						class="button"><?php echo esc_html__( 'Export to CSV', 'enjinmel-smtp' ); ?></button>
+					<a id="export-csv" href="<?php echo esc_url( $export_url ); ?>"
+						class="button"><?php echo esc_html__( 'Export to CSV', 'enjinmel-smtp' ); ?></a>
 					<button type="button" id="clear-all-logs" class="button button-secondary"
 						style="margin-left: 5px;"><?php echo esc_html__( 'Clear All Logs', 'enjinmel-smtp' ); ?></button>
 				</div>
@@ -339,6 +349,7 @@ class EnjinMel_SMTP_Log_Viewer {
 	 * @type   int   $total        Total number of logs matching filter.
 	 * @type   int   $per_page     Items per page.
 	 * @type   int   $current_page Current page number.
+	 * @type   array $filters      Active log filters for CSV export.
 	 * }
 	 */
 	private static function get_logs() {
@@ -402,6 +413,14 @@ class EnjinMel_SMTP_Log_Viewer {
 			'total'        => $total,
 			'per_page'     => $per_page,
 			'current_page' => $current_page,
+			'filters'      => array_filter(
+				array(
+					's'         => $search,
+					'status'    => $status,
+					'date_from' => $date_from,
+					'date_to'   => $date_to,
+				)
+			),
 		);
 	}
 
@@ -498,16 +517,24 @@ class EnjinMel_SMTP_Log_Viewer {
 		header( 'Expires: 0' );
 
 		$output = fopen( 'php://output', 'w' );
-
-		if ( ! empty( $logs ) ) {
-			fputcsv( $output, array_keys( $logs[0] ) );
-			foreach ( $logs as $log ) {
-				fputcsv( $output, array_map( array( __CLASS__, 'neutralize_csv_formula_value' ), $log ) );
-			}
-		}
-
+		self::write_csv( $output, $logs );
 		fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Streaming to php://output is appropriate for CSV export.
 		exit;
+	}
+
+	/**
+	 * Stream the log rows as CSV using doubled quotes for enclosure escaping.
+	 *
+	 * @param resource $output Writable CSV stream.
+	 * @param array    $logs   Log rows to export.
+	 */
+	private static function write_csv( $output, array $logs ) {
+		if ( ! empty( $logs ) ) {
+			fputcsv( $output, array_keys( $logs[0] ), ',', '"', '' );
+			foreach ( $logs as $log ) {
+				fputcsv( $output, array_map( array( __CLASS__, 'neutralize_csv_formula_value' ), $log ), ',', '"', '' );
+			}
+		}
 	}
 
 	/**

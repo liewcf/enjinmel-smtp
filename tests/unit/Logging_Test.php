@@ -175,8 +175,95 @@ class Logging_Test extends WP_UnitTestCase {
 	 */
 	public function test_csv_formula_values_are_neutralized( $value, $expected ) {
 		$method = new ReflectionMethod( EnjinMel_SMTP_Log_Viewer::class, 'neutralize_csv_formula_value' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
 
 		$this->assertSame( $expected, $method->invoke( null, $value ) );
+	}
+
+	/**
+	 * Ensure the rendered export link sends the active filters to the AJAX handler.
+	 *
+	 * @return void
+	 */
+	public function test_csv_export_link_preserves_active_filters() {
+		$original_user = get_current_user_id();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$nonce        = wp_create_nonce( 'enjinmel_smtp_log_viewer' );
+		$original_get = $_GET;
+		$_GET         = array(
+			'page'      => 'enjinmel-smtp-logs',
+			's'         => 'sales+team@example.com & partners',
+			'status'    => 'failed',
+			'date_from' => '2026-01-01',
+			'date_to'   => '2026-01-31',
+			'paged'     => '2',
+			'per_page'  => '10',
+		);
+
+		ob_start();
+		try {
+			EnjinMel_SMTP_Log_Viewer::render_page();
+			$html = ob_get_contents();
+		} finally {
+			ob_end_clean();
+			$_GET = $original_get;
+			wp_set_current_user( $original_user );
+		}
+
+		$processor = new WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag( 'A' ) ) {
+			if ( 'export-csv' === $processor->get_attribute( 'id' ) ) {
+				break;
+			}
+		}
+		$this->assertSame( 'export-csv', $processor->get_attribute( 'id' ) );
+		$url = $processor->get_attribute( 'href' );
+		$this->assertSame( wp_parse_url( admin_url( 'admin-ajax.php' ), PHP_URL_PATH ), wp_parse_url( $url, PHP_URL_PATH ) );
+		parse_str( wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		$this->assertSame(
+			array(
+				'action'    => 'enjinmel_smtp_export_logs',
+				'nonce'     => $nonce,
+				's'         => 'sales+team@example.com & partners',
+				'status'    => 'failed',
+				'date_from' => '2026-01-01',
+				'date_to'   => '2026-01-31',
+			),
+			$query
+		);
+	}
+
+	/**
+	 * Ensure a CSV reader preserves quotes, literal backslashes, and formula protection.
+	 *
+	 * @return void
+	 */
+	public function test_csv_rows_round_trip_with_standard_escaping() {
+		$method = new ReflectionMethod( EnjinMel_SMTP_Log_Viewer::class, 'write_csv' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+
+		$subject = 'Path ends with \\"';
+		$error   = '=SUM(1,2)';
+		$csv     = fopen( 'php://temp', 'w+' );
+
+		try {
+			$method->invoke(
+				null,
+				$csv,
+				array( array( 'subject' => $subject, 'error_message' => $error ) )
+			);
+			rewind( $csv );
+
+			$this->assertSame( array( 'subject', 'error_message' ), fgetcsv( $csv, 0, ',', '"', '' ) );
+			$this->assertSame( array( $subject, "'" . $error ), fgetcsv( $csv, 0, ',', '"', '' ) );
+			$this->assertFalse( fgetcsv( $csv, 0, ',', '"', '' ) );
+		} finally {
+			fclose( $csv );
+		}
 	}
 
 	/**

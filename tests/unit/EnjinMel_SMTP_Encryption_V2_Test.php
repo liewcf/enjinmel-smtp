@@ -56,7 +56,9 @@ class EnjinMel_SMTP_Encryption_V2_Test extends WP_UnitTestCase {
 		// Get credentials
 		$reflection = new ReflectionClass( 'EnjinMel_SMTP_Encryption' );
 		$method = $reflection->getMethod( 'get_credentials' );
-		$method->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
 		$creds = $method->invoke( null );
 
 		$this->assertNotWPError( $creds );
