@@ -192,6 +192,7 @@ class EnjinMel_SMTP_Settings_Page {
 		$options = enjinmel_smtp_get_settings();
 		$checked = isset( $options['enable_logging'] ) ? (int) $options['enable_logging'] : 1;
 		?>
+		<input type="hidden" name="enjinmel_smtp_settings[enable_logging]" value="0">
 		<label>
 			<input type='checkbox' name='enjinmel_smtp_settings[enable_logging]' value='1' <?php checked( $checked, 1 ); ?>>
 			<?php echo esc_html__( 'Store send results in the EnjinMel log table', 'enjinmel-smtp' ); ?>

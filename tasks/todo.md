@@ -1,5 +1,7 @@
 # EnjinMel SMTP release tasks
 
+> **Current candidate 0.2.7** includes the December 12 privacy and performance fixes. The completed checks for the 0.2.6 ZIP apply only to that earlier build. Repeat tasks 6 and 7 for 0.2.7 before task 8. See [current tasks](../docs/TASKS.md#recommended-next-action).
+
 Start with the [release plan](plan.md). Use temporary test installations, synthetic logs, and mocked Enginemailer responses for the local suite and browser checks.
 
 ## 1. Verify the WordPress support floor
@@ -38,7 +40,7 @@ Run the patch on a disposable site using the current stable WordPress release. A
 ### Checkpoint after tasks 1–3
 
 - [x] Record the WordPress 5.7 minimum and the passing toolchain and current-stable smoke checks.
-- [ ] Check that WordPress 7.2 final is available before starting task 4. The official release archive still listed 7.1.5 on 5 December 2026. The scheduled target is 8 December. [WordPress release archive](https://wordpress.org/download/releases/) · [WordPress 7.2 schedule](https://make.wordpress.org/core/7-2/)
+- [x] Confirm WordPress 7.2 final is available. WordPress.org lists it as released on 8 December 2026. [WordPress release archive](https://wordpress.org/download/releases/)
 
 ## 4. Rerun compatibility on WordPress 7.2 final
 
@@ -46,8 +48,8 @@ Use the final WordPress build and matching test library with an isolated test da
 
 - [x] Rehearse the PHPUnit setup on WordPress 7.1.5 with the matching `wordpress-develop` tag and updated Composer lockfile. The full suite passed on PHP 7.4.33 and 8.4.28 with 53 tests and 170 assertions each.
 
-- [ ] Run the full suite on PHP 7.4 and 8.0–8.6, or record exactly which combinations could be tested and agree on any revised coverage before making the release claim.
-- [ ] Review the suite output for failures, risky tests, and plugin warnings or deprecations. Repeat the filtered CSV browser smoke test on 7.2 final.
+- [x] Run the full suite on WordPress 7.2 final. PHP 7.4.33, 8.0.30, 8.1.34, 8.2.36, 8.3.37, 8.4.28, 8.5.13, and 8.6.0 each passed 53 tests and 170 assertions.
+- [x] Review the suite output and repeat the filtered CSV browser smoke test. The runs produced no failures, risky tests, PHP warnings, or deprecations. In Chrome on PHP 8.4.28, the first page showed 10 rows and the downloaded CSV contained all 13 expected rows with zero extras. Search, status, and date filters applied, and quotes and backslashes survived parsing.
 
 - **Verification** Use the released WordPress core and the matching `wordpress-develop` tag's `tests/phpunit` as `WP_TESTS_DIR`. Set `ABSPATH` to the disposable core with a writable `wp-content/uploads`. Run `./vendor/bin/phpunit` in each isolated PHP environment. Record version pairs and counts. The patch baseline is 53 tests and 170 assertions.
 - **Dependencies** Task 2, the stable smoke baseline in task 3, and WordPress 7.2 final availability.
@@ -61,35 +63,45 @@ Prepare the approved patch version and support claims based on tasks 1 and 4. Ke
 - [x] Draft the unreleased CSV and PHP compatibility changelog entries.
 - [x] Update the README download target and verify the exact published WordPress.org ZIP. It returned HTTP 200, passed ZIP integrity checking, and its plugin header reports `0.2.5`.
 - [x] Set `Tested up to` to 7.1 in `readme.txt` using the WordPress 7.1.5 test results. Remove the duplicate from the plugin PHP header for Plugin Check.
-- [ ] Match the approved plugin version, `Stable tag`, and PHP minimum wherever documented. Set `Tested up to` in `readme.txt` after task 4 and carry the unreleased entries into the release notes.
+- [x] Match the approved `0.2.6` version and `Stable tag`, keep the WordPress 5.7 and PHP 7.4 minimums, and set `Tested up to: 7.2` in `readme.txt`. Confirm the version in the settings asset and translation template, and carry the unreleased entries into the release notes draft.
+- [x] Bump the candidate to `0.2.7` after the December 12 review. Update the [draft release notes](../RELEASE-NOTES-v0.2.7.md) and keep the public download at `0.2.5`.
 
 - **Verification** Compare the version and minimums in the plugin header and `readme.txt`. Verify `Tested up to` exists only in `readme.txt` and matches the test evidence. Check the README link and changelog in the candidate source.
 - **Dependencies** Tasks 1 and 4, plus the maintainer's version decision.
-- **Scope** Medium. `enjinmel-smtp.php`, `readme.txt`, `README.md`, and `CHANGELOG.md`.
+- **Scope** Candidate metadata, WordPress and GitHub readmes, translation template, and release notes.
 
 ### Checkpoint after tasks 4–5
 
-- [ ] The candidate source has the approved metadata, full verification results, and no unresolved release-blocking finding.
+- [x] The 0.2.7 source retains the verified minimums. Build the new ZIP in task 6.
 
 ## 6. Build and check the exact ZIP
 
-Build a local candidate using the repository's Pressship workflow and release exclusions. Save the ZIP in a temporary path and unpack the same file for inspection.
+Build a local candidate using the repository's Pressship workflow and release exclusions. Inspect the exact ZIP and retain the verified copy for task 7.
 
-- [x] Rehearse local packaging with the current metadata. The temporary ZIP contained exactly 13 expected files under `enjinmel-smtp`, matched their working-tree contents, and passed ZIP integrity checking.
+- [x] Rehearse local packaging with the 0.2.5 metadata. The temporary ZIP contained exactly 13 expected files under `enjinmel-smtp`, matched their working-tree contents, and passed ZIP integrity checking.
 - [x] Verify the unpacked rehearsal ZIP locally. Readme checks found no issues and Plugin Check completed with no errors. Pressship labeled Plugin Check's success message as an unparsed-output warning.
-- [ ] Confirm the finalized ZIP has the `enjinmel-smtp` directory, required runtime files and assets, and `readme.txt`. In addition to the repository's documented development exclusions, exclude `tasks/**`, `.pressship-svn/**`, and `assets/images/**` so planning files, local SVN copies, and Plugin Directory artwork stay outside the runtime ZIP.
-- [ ] Run WordPress.org Plugin Check on the exact package or its unpacked contents. Record the candidate source revision, ZIP SHA-256, and any unresolved finding.
+- [x] Verify the exact local `dist/enjinmel-smtp-0.2.6.zip` contains the 13 expected files under `enjinmel-smtp`. The files match the candidate working tree byte for byte. ZIP integrity, PHP and JavaScript syntax, and packaged metadata passed. Development files, local SVN copies, and Plugin Directory artwork are excluded.
+- [x] Verify the unpacked ZIP with Pressship 0.2.2 and WordPress.org Plugin Check 2.2.0 on local WordPress 7.2. Local readme validation and the direct Plugin Check run found no issues. Pressship labeled Plugin Check's success message as an unparsed-output warning. The remote readme validator was skipped for the local-only check.
+
+- [ ] Build and verify the 0.2.7 ZIP separately and record its checksum.
+
+- **0.2.6 source** `4a44905` plus the uncommitted `0.2.6` changes to `enjinmel-smtp.php`, `readme.txt`, and `languages/enjinmel-smtp.pot`.
+- **0.2.6 ZIP** `dist/enjinmel-smtp-0.2.6.zip`, 33,395 bytes. SHA-256 `2ca24614302a1a0b26451177a5eb97a392f49824e0563f7eb01280ce1f63a7aa`.
 
 - **Verification** Run `npx pressship pack` with a temporary `--output-dir` and the release exclusions. Inspect `unzip -l` output and run `npx pressship verify` on the unpacked plugin. Use `--skip-readme-validator` for local-only runs. This keeps local readme validation and Plugin Check enabled. [Plugin Check](https://wordpress.org/plugins/plugin-check/)
 - **Dependencies** Tasks 2 and 5.
-- **Scope** Small. Temporary ZIP and verification output.
+- **Scope** Local packaging, unpacked verification, and the retained candidate ZIP.
 
 ## 7. Test fresh install and upgrade
 
 Install the checked ZIP on one disposable site. On a second site, upgrade the published `0.2.5` plugin with representative settings and synthetic email logs already in place.
 
-- [ ] Confirm both sites activate and show the candidate version. Confirm the upgrade preserves the configured sender, stored test credential, and existing logs, and that `wp_mail()` still reaches the mocked Enginemailer API.
-- [ ] Confirm CSV filters, matching row counts across pages, and spreadsheet formula protection in the downloaded file. Confirm a non-admin user and an invalid nonce cannot download logs.
+- [x] Install the exact task 6 ZIP on a fresh WordPress 7.2 site and upgrade a separate site from the published `0.2.5` ZIP using the WordPress upgrader. Both sites show active `0.2.6`, and all 13 installed files match the candidate ZIP. The upgrade preserved sender settings, the encrypted test credential, and all 16 existing log rows. On both sites, mocked `wp_mail()` success and rejection wrote the expected `sent` and `failed` entries.
+- [x] Verify in Chrome that the upgraded site's CSV contains all 13 matching rows with zero extras despite a 10-row first page. Search, status, and date filters applied. A formula-like subject was escaped as text, and embedded quotes and backslashes survived. An admin request with an invalid nonce returned HTTP 403. A subscriber with a valid session nonce received `Unauthorized.` and no download.
+
+- [ ] Repeat the fresh install, upgrade, and browser checks with the verified 0.2.7 ZIP.
+
+- **0.2.6 evidence** WordPress 7.2, PHP 8.4.28, and candidate SHA-256 `2ca24614302a1a0b26451177a5eb97a392f49824e0563f7eb01280ce1f63a7aa`. The install and upgrade used disposable sites with external HTTP and system mail blocked. WordPress update checks warned about the blocked WordPress.org connection during setup.
 
 - **Verification** Capture before-and-after settings and log counts without recording the credential. Record the browser smoke and access-control results against the ZIP SHA-256.
 - **Dependencies** Task 6.

@@ -4,7 +4,7 @@ description: Current tasks, blockers, verification state, and recommended next a
 doc_type: task_state
 status: active
 created: 2026-07-03
-updated: 2026-12-05
+updated: 2026-12-12
 tags:
   - project-memory
   - tasks
@@ -25,19 +25,22 @@ related:
 - [x] Verify EnjinMel SMTP `0.2.5` compatibility with WordPress 7.1 (RC4, 2026-08-19; no code changes needed).
 - [x] Declare the `$admin_user` property in `tests/unit/AJAX_Handler_Test.php` to silence the PHP 8.2+ dynamic-property deprecation; re-verified the full suite against WordPress 7.1-RC4 with zero risky tests.
 - [ ] Commit the staged WordPress.org banner and PNG icon fallback assets, then verify the public plugin page after CDN propagation.
-- [ ] Follow the [local release plan](../tasks/plan.md) for `da8a355`. The patched Composer toolchain, WordPress 7.1.5 smoke test and two-PHP PHPUnit rehearsal passed. The approved WordPress 5.7 minimum is recorded in local metadata and passed the PHP 7.4.33 smoke test. The official upgrade ZIP and temporary package manifest were verified.
+- [ ] Follow the [local release plan](../tasks/plan.md) for `0.2.7`. Repeat tasks 6 and 7 with the new package before task 8.
 
 ## Blockers
 
 - Publishing the remaining visual assets is an externally visible SVN action that requires maintainer approval.
-- The final compatibility run awaits WordPress 7.2 final.
+- Real Enginemailer delivery testing needs explicit authorization.
 
 ## Recommended Next Action
 
-- Rerun compatibility when WordPress 7.2 final is available. Use that evidence to finalize the release metadata and test the exact ZIP.
+- Keep the December 10 `dist/enjinmel-smtp-0.2.6.zip` unchanged. It lacks the recipient and logging fixes. Build a separate `0.2.7` candidate from the reviewed source. Record its checksum and repeat the package, install, upgrade, and browser checks against that exact ZIP.
+- Review the existing `WP_Error` return behavior and lack of inline image support in the REST payload before release. Real delivery still requires approval for the send, test credential use, and recipient inbox.
 
 ## Done
 
+- 2026-12-12: Updated the plugin metadata, changelog, and [draft release notes](../RELEASE-NOTES-v0.2.7.md) for `0.2.7`.
+- 2026-12-12: [Local WordPress 7.2 review](CHANGELOG_WORK.md#2026-12-12) completed with mocked mail. A temporary upgrade package preserved all 16 synthetic logs and settings.
 - 2026-05-15: Project memory initialized and populated for future Codex sessions.
 - 2026-05-15: Fixed security scan findings for `pre_wp_mail` `WP_Error` preservation, CSV formula neutralization, safe test-email error rendering, and patched PHPUnit dev dependency.
 - 2026-05-15: Bumped release metadata and docs to `0.2.4`.
@@ -52,3 +55,7 @@ related:
 - 2026-07-16: WordPress.org published EnjinMel SMTP `0.2.5`; committed the Plugin Directory SVG icon and both screenshots in SVN revision `3609733`.
 - 2026-08-19: Verified `0.2.5` against WordPress 7.1-RC4 in Docker (PHP 8.3/MySQL 8.4): full PHPUnit suite green (51 tests, 164 assertions), live-site smoke tests green, PHPCS clean; no code changes required.
 - 2026-08-19: Fixed the test-only PHP 8.2+ dynamic-property deprecation in `tests/unit/AJAX_Handler_Test.php`; full suite re-run against 7.1-RC4 now reports zero risky tests.
+- 2026-12-10: Completed release plan task 4 on WordPress 7.2 final. The full suite and filtered CSV browser smoke test passed locally. See the [release checklist](../tasks/todo.md#4-rerun-compatibility-on-wordpress-72-final).
+- 2026-12-10: Completed task 5. The candidate version and stable tag match `0.2.6`, `readme.txt` records WordPress 7.2 compatibility, and the draft release notes are in place.
+- 2026-12-10: Completed task 6. The 13-file `0.2.6` ZIP passed integrity, metadata, syntax, local readme, and Plugin Check validation. The exact local ZIP is retained for task 7.
+- 2026-12-10: Completed task 7. The exact `0.2.6` ZIP passed fresh install, upgrade from `0.2.5`, mocked mail, and CSV export and access checks on disposable WordPress 7.2 sites.

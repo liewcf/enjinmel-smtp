@@ -136,6 +136,57 @@ class Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Submit the controls in form order, omitting the checkbox when unchecked.
+	 */
+	public function test_logging_checkbox_can_turn_logging_off_and_back_on() {
+		update_option( enjinmel_smtp_option_key(), array( 'enable_logging' => 1 ) );
+		ob_start();
+		EnjinMel_SMTP_Settings_Page::enable_logging_render();
+		$inputs = new WP_HTML_Tag_Processor( ob_get_clean() );
+		$fields = array();
+		while ( $inputs->next_tag( 'INPUT' ) ) {
+			$fields[ $inputs->get_attribute( 'type' ) ] = rawurlencode( $inputs->get_attribute( 'name' ) ) . '=' . $inputs->get_attribute( 'value' );
+		}
+
+		foreach ( array( 0, 1 ) as $checked ) {
+			$form = $fields;
+			if ( ! $checked ) {
+				unset( $form['checkbox'] );
+			}
+			parse_str( implode( '&', $form ), $post );
+			$saved = enjinmel_smtp_settings_sanitize( $post[ enjinmel_smtp_option_key() ] ?? array() );
+			$this->assertSame( $checked, $saved['enable_logging'] );
+			update_option( enjinmel_smtp_option_key(), $saved );
+		}
+	}
+
+	/**
+	 * Saving a migration through the registered sanitizer must not start another migration.
+	 */
+	public function test_admin_settings_migration_does_not_reenter_itself() {
+		delete_option( enjinmel_smtp_option_key() );
+		$encrypted = EnjinMel_SMTP_Encryption::encrypt( 'fixture' );
+		update_option( 'enginemail_smtp_settings', array( 'api_key' => $encrypted, 'enable_logging' => 0 ) );
+		enjinmel_smtp_settings_init();
+
+		// Core sanitizes twice on first insertion. Stop a recursive write before it exhausts memory.
+		$calls = 0;
+		add_filter(
+			'sanitize_option_' . enjinmel_smtp_option_key(),
+			function ( $input ) use ( &$calls ) {
+				$this->assertLessThanOrEqual( 2, ++$calls, 'Recursive settings migration.' );
+				return $input;
+			},
+			1
+		);
+
+		enjinmel_smtp_get_settings();
+		$saved = get_option( enjinmel_smtp_option_key() );
+		$this->assertSame( $encrypted, $saved['api_key'] );
+		$this->assertSame( 0, $saved['enable_logging'] );
+	}
+
+	/**
 	 * Test settings migration from legacy option name.
 	 *
 	 * @return void

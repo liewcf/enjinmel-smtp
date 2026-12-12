@@ -192,6 +192,22 @@ class Activation_Deactivation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Normal requests must leave a future cleanup in place without rewriting cron.
+	 */
+	public function test_existing_retention_schedule_survives_initialization() {
+		$hook = enjinmel_smtp_cron_hook();
+		wp_clear_scheduled_hook( $hook );
+		$next = time() + HOUR_IN_SECONDS;
+		wp_schedule_event( $next, 'daily', $hook );
+		$updates = did_action( 'update_option_cron' );
+
+		EnjinMel_SMTP_Logging::schedule_events();
+
+		$this->assertSame( $next, wp_next_scheduled( $hook ) );
+		$this->assertSame( $updates, did_action( 'update_option_cron' ) );
+	}
+
+	/**
 	 * Test that deactivation unschedules new cron event.
 	 *
 	 * @return void

@@ -5,14 +5,25 @@ All notable changes to EnjinMel SMTP will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.7] (unreleased)
+
+### Security
+- Prevented email addresses in display names from becoming extra To, Cc, or Bcc recipients.
+- Disabled redirects for mail submissions and redacted the API key from provider error messages.
 
 ### Fixed
+- Turning off Enable Logging now stops new entries for both successful and failed sends.
+- Saving legacy settings no longer restarts the migration. Existing encrypted keys stay intact.
+- Preserved custom attachment filenames and supported newline-separated paths.
+- A search for `0` now applies to both the log list and CSV export. A failed database query stops the download before it can return a partial file.
 - Email Logs CSV downloads now include all rows that match the active filters, across every page of results.
 - CSV exports preserve literal backslashes and escape embedded quotes without PHP 8.4 deprecation warnings.
 
 ### Changed
+- Preserved the daily cleanup schedule and removed repeated database writes when reading encryption settings.
+- Reduced export memory use by reading 500 log entries at a time.
 - Raised the minimum WordPress version to 5.7, which introduced the hook EnjinMel SMTP uses to route email.
+- Verified compatibility with WordPress 7.2 and updated the WordPress readme.
 - Restored PHP 7.4 compatibility for development dependencies and updated the test suite for newer PHP versions.
 
 ## [0.2.5] - 2026-05-26
@@ -148,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enginemailer API key
 - Encryption constants in wp-config.php (optional - auto-generated if not provided)
 
+[0.2.7]: RELEASE-NOTES-v0.2.7.md
 [0.2.5]: https://github.com/liewcf/enjinmel-smtp/releases/tag/v0.2.5
 [0.2.4]: https://github.com/liewcf/enjinmel-smtp/releases/tag/v0.2.4
 [0.2.3]: https://github.com/liewcf/enjinmel-smtp/releases/tag/v0.2.3

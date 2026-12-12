@@ -143,28 +143,7 @@ class EnjinMel_SMTP_Logging {
 	 * @return string
 	 */
 	private static function normalize_recipients( $to ) {
-		$emails = array();
-		if ( is_array( $to ) ) {
-			foreach ( $to as $addr ) {
-				$e = sanitize_email( $addr );
-				if ( is_email( $e ) ) {
-					$emails[] = $e;
-				}
-			}
-		} else {
-			// Split on commas if a string list is provided.
-			$parts = array_map( 'trim', explode( ',', (string) $to ) );
-			foreach ( $parts as $addr ) {
-				if ( '' === $addr ) {
-					continue;
-				}
-				$e = sanitize_email( $addr );
-				if ( is_email( $e ) ) {
-					$emails[] = $e;
-				}
-			}
-		}
-		return implode( ',', $emails );
+		return implode( ',', EnjinMel_SMTP_API_Client::parse_addresses( $to ) );
 	}
 
 	/**
@@ -239,7 +218,6 @@ class EnjinMel_SMTP_Logging {
 	 * @return void
 	 */
 	public static function schedule_events() {
-		self::unschedule_events();
 		self::schedule_purge_event();
 	}
 

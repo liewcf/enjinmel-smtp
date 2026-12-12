@@ -236,6 +236,84 @@ class Logging_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Searching for a single zero must not include unrelated logs or drop the export filter.
+	 */
+	public function test_log_search_for_zero_is_preserved() {
+		$this->insert_log_row( '2026-01-01 00:00:00', 'Order 0' );
+		$this->insert_log_row( '2026-01-01 00:00:00', 'Other' );
+		$original_get = $_GET;
+		$_GET         = array( 's' => '0' );
+		try {
+			$method = new ReflectionMethod( EnjinMel_SMTP_Log_Viewer::class, 'get_logs' );
+			if ( PHP_VERSION_ID < 80100 ) {
+				$method->setAccessible( true );
+			}
+			$page = $method->invoke( null );
+			$this->assertSame( 1, $page['total'] );
+			$this->assertSame( '0', $page['filters']['s'] );
+		} finally {
+			$_GET = $original_get;
+		}
+	}
+
+	/**
+	 * Log only the mailbox from a named recipient. Never store the message body.
+	 */
+	public function test_logging_tracks_named_mailbox_and_respects_opt_out() {
+		global $wpdb;
+		$mail = array(
+			'to'      => '"Display, Name" <recipient@example.org>',
+			'subject' => 'Example',
+			'message' => 'Private message body',
+		);
+		update_option( enjinmel_smtp_option_key(), array( 'enable_logging' => 1 ) );
+		EnjinMel_SMTP_Logging::on_mail_succeeded( $mail );
+		update_option( enjinmel_smtp_option_key(), array( 'enable_logging' => 0 ) );
+		EnjinMel_SMTP_Logging::on_mail_succeeded( $mail );
+		EnjinMel_SMTP_Logging::on_mail_failed( new WP_Error( 'wp_mail_failed', 'Example', $mail ) );
+		$rows = $wpdb->get_results( "SELECT * FROM {$this->table}", ARRAY_A );
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 'recipient@example.org', $rows[0]['to_email'] );
+		$this->assertStringNotContainsString( $mail['message'], wp_json_encode( $rows ) );
+	}
+
+	/**
+	 * An export spanning multiple batches includes each matching ID once, even at a tied timestamp.
+	 */
+	public function test_csv_export_batches_preserve_filters_and_tied_timestamps() {
+		global $wpdb;
+		$timestamp = '2026-01-01 12:00:00';
+		$this->insert_log_row( $timestamp, 'Other', 'failed' );
+		$this->insert_log_row( $timestamp, 'Export + &', 'sent' );
+		$this->insert_log_row( '2025-12-31 23:59:59', 'Export + &', 'failed' );
+		$ids = array();
+		for ( $i = 0; $i < 501; ++$i ) {
+			$this->insert_log_row( $timestamp, 'Export + & ' . $i, 'failed' );
+			$ids[] = (int) $wpdb->insert_id;
+		}
+
+		$original_get = $_GET;
+		$_GET         = array(
+			's'         => 'Export + &',
+			'status'    => 'failed',
+			'date_from' => '2026-01-01',
+			'date_to'   => '2026-01-01',
+			'per_page'  => '10',
+			'paged'     => '2',
+		);
+		try {
+			$method = new ReflectionMethod( EnjinMel_SMTP_Log_Viewer::class, 'get_export_rows' );
+			if ( PHP_VERSION_ID < 80100 ) {
+				$method->setAccessible( true );
+			}
+			$rows = iterator_to_array( $method->invoke( null ) );
+			$this->assertSame( array_reverse( $ids ), array_map( 'intval', array_column( $rows, 'id' ) ) );
+		} finally {
+			$_GET = $original_get;
+		}
+	}
+
+	/**
 	 * Ensure a CSV reader preserves quotes, literal backslashes, and formula protection.
 	 *
 	 * @return void

@@ -4,7 +4,7 @@ description: Dated notes on changed files, deliverables, tooling, checks, and ve
 doc_type: work_log
 status: active
 created: 2026-07-03
-updated: 2026-12-05
+updated: 2026-12-12
 tags:
   - project-memory
   - changelog
@@ -20,6 +20,38 @@ related:
 ---
 
 # Work Changelog
+
+## 2026-12-12
+
+- Reviewed local `0.2.6` against WordPress 7.2 Core and the matching `wordpress-develop` 7.2.0 test library. The baseline passed 53 tests and 170 assertions on PHP 8.4.28. New tests reproduced extra recipients from email-like display names, ignored logging opt-outs, repeated cron writes, a dropped search for `0`, and recursive settings migration. Mock responses also confirmed that echoed API keys reached failure details.
+- Updated the bootstrap and five classes in `includes/`. The API client and logger now use the same recipient parser. The client preserves named and newline-separated attachments, prevents redirects, and redacts echoed keys in provider errors. The settings form submits an explicit zero when unchecked. The sanitizer reads stored settings without restarting migration. Cleanup and key reads avoid repeated writes. The log list and CSV share filters and a stable order. A simulated database error in batch two returned HTTP 500 with no partial CSV. Quoted names with commas and escaped quotes passed mocked delivery tests.
+- Added tests in `tests/unit/` for the API client, activation, settings, and logging. PHPUnit passed 61 tests and 195 assertions each on PHP 7.4.33, 8.4.28, and 8.6.0. PHPCS and Composer validation passed. Plugin Check 2.2.0 reported no errors. Composer’s locked audit found no advisories and exited with code 1 for two abandoned development packages (`sebastian/code-unit` and `sebastian/code-unit-reverse-lookup`). The lockfile contains no runtime packages.
+- WordPress 5.7 with PHP 7.4 and WordPress 7.2 with PHP 8.4 passed mocked mail, error, attachment, stored-key migration, and logging checks. Calling `enjinmel_smtp_activate()` directly on WordPress 7.2 preserved all 10,000 synthetic rows. A temporary 13-file package passed a fresh install and a separate upgrade from the local 0.2.5 tag. The fresh install saved the rendered logging control in both states. The upgrade preserved all 16 rows and settings. The installed files matched the working copy. The export handler denied invalid nonces and insufficient permissions. The authorized export returned 16 of 16 matches. WordPress update checks warned because the containers blocked external HTTP.
+- Compared the December 10 ZIP with the working copy on WordPress 7.2, PHP 8.4.28, and MySQL 8.4.11. Timings below cover plugin work after WordPress loaded, excluding delivery and page rendering. Used `hrtime()`, query counts, and peak PHP memory above the starting level. Medians exclude one warm-up per operation. Mail and log inserts ran inside a transaction. CSV timing alternated both copies with output sent to `/dev/null` to exclude destination disk speed.
+
+| Operation | Samples | Before | After | SQL statements before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Frontend initialization | 10 | 1.88 ms | 1.03 ms | 3 → 0 |
+| Initialization and admin notice | 10 | 2.23 ms | 1.58 ms | 7 → 3 |
+| Mocked send with logging | 40 | 0.246 ms | 0.223 ms | 3 → 2 |
+| Log insert | 40 | 0.186 ms | 0.191 ms | 2 → 2 |
+| List 20 failed messages | 20 | 0.404 ms | 0.413 ms | 2 → 2 |
+| Export 10,000 rows | 5 | 15.43 ms | 21.76 ms | 1 → 21 |
+| Export 5,000 filtered rows | 5 | 9.71 ms | 11.61 ms | 1 → 11 |
+
+- Frontend and admin initialization issued zero writes, down from two and three respectively. Peak extra PHP memory for the full CSV fell from 11.22 MiB to 0.80 MiB. The temporary stream uses local disk above 256 KiB and closes after download. The full and filtered exports matched all 10,000 and 5,000 expected IDs with no duplicates. More queries may cost more on remote databases.
+- Bumped the candidate to `0.2.7` in the plugin header, settings script version, translation template, and WordPress readme. Updated the changelog, [draft release notes](../RELEASE-NOTES-v0.2.7.md), and release plan. The README still links to the published `0.2.5` download.
+- After the bump, PHPCS passed and PHPUnit passed 61 tests and 195 assertions on WordPress 7.2 with PHP 8.4.28 and outbound mail blocked. The retained `0.2.6` ZIP still has the December 10 checksum and lacks the latest fixes. Packaging, browser checks, real delivery, and publication for `0.2.7` remain pending. See [next steps](TASKS.md#recommended-next-action).
+
+## 2026-12-10
+
+- Completed release plan task 4 for `4a44905`. Used the WordPress 7.2 final distribution mirror tag `7.2` (`911ec97ba04253128a0d7c90a0dad65341a33ca4`) and the matching `wordpress-develop` test library tag `7.2.0` (`790d8bafc313b3d151e7bb8f0e87749a56c2038e`). PHP 7.4.33, 8.0.30, 8.1.34, 8.2.36, 8.3.37, 8.4.28, 8.5.13, and 8.6.0 each passed 53 tests and 170 assertions with no risky tests, PHP warnings, or deprecations. PHPCS passed.
+- Repeated the filtered CSV smoke test in isolated Chrome against WordPress 7.2 final and PHP 8.4.28. The page showed 10 rows and the actual download contained all 13 matches across two dates with zero extras. Search text containing `+` and `&`, status and date filtering, embedded quotes, and literal backslashes verified correctly. The test sites used an internal Docker network and disabled system mail. Task 5 and the final ZIP checks are pending.
+- Completed task 5 locally for the approved `0.2.6`. Updated the plugin version, settings script version, translation template, WordPress readme, and draft release notes. The plugin version and stable tag match, the minimums remain WordPress 5.7 and PHP 7.4, and `Tested up to: 7.2` appears only in `readme.txt`. Metadata checks, PHP lint, PHPCS, and Composer validation passed. The exact published `0.2.5` README download returned HTTP 200 and passed ZIP integrity and version checks. Task 6 still needs the final `0.2.6` ZIP.
+- Completed task 6. Pressship 0.2.2 built `dist/enjinmel-smtp-0.2.6.zip` from `4a44905` plus the three uncommitted package files listed in the [task 6 record](../tasks/todo.md#6-build-and-check-the-exact-zip). The 33,395-byte ZIP contains 13 runtime files and matched the working tree byte for byte. ZIP integrity, PHP and JavaScript syntax, and packaged metadata passed. SHA-256 `2ca24614302a1a0b26451177a5eb97a392f49824e0563f7eb01280ce1f63a7aa`.
+- Local readme validation and WordPress.org Plugin Check 2.2.0 passed on the exact unpacked ZIP in local WordPress 7.2. Pressship's automatic SQLite download failed and was recovered by downloading the public checker dependencies directly into the disposable environment. Pressship misclassified Plugin Check's success line as an unparsed-output warning. A direct Plugin Check run exited successfully with no errors. The remote readme validator was skipped. The retained ZIP is ready for task 7.
+- Completed task 7 with the exact ZIP recorded in task 6 and the official WordPress.org `0.2.5` ZIP. WordPress's local upgrader installed or replaced the plugin on two disposable WordPress 7.2 and PHP 8.4.28 sites. Both were active on `0.2.6` and their installed files matched the candidate ZIP. Upgrade preserved the sender settings, encrypted fixture credential, and all 16 original log rows. Mocked success and rejection added one `sent` and one `failed` row on each site. WordPress update checks warned about the blocked WordPress.org connection during setup. No real email was sent.
+- Chrome downloaded 13 of 13 matching CSV rows with zero extras from the upgraded site, with 10 rows visible on page one. Quotes and backslashes survived, and a formula-like subject was escaped as text. An invalid-nonce administrator request returned HTTP 403 and a subscriber with a valid session nonce received `Unauthorized.` without a CSV. Real Enginemailer delivery still requires separate authorization.
 
 ## 2026-12-05
 

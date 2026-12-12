@@ -78,7 +78,9 @@ class EnjinMel_SMTP_API_Client {
 		 */
 		$request_args = apply_filters( 'enjinmel_smtp_request_args', $request_args, $payload, $normalized, $settings );
 
-		$response = wp_remote_post( self::ENDPOINT, $request_args );
+		// Never forward the API key or message contents to a redirect destination.
+		$request_args['redirection'] = 0;
+		$response                    = wp_remote_post( self::ENDPOINT, $request_args );
 		if ( is_wp_error( $response ) ) {
 			$result = new WP_Error(
 				'enjinmel_http_error',
@@ -103,7 +105,7 @@ class EnjinMel_SMTP_API_Client {
 				),
 				array(
 					'code' => $code,
-					'body' => $body_raw,
+					'body' => str_replace( $api_key, '[redacted]', $body_raw ),
 				)
 			);
 			do_action( 'enjinmel_smtp_after_send', $normalized, $payload, $result );
@@ -114,17 +116,27 @@ class EnjinMel_SMTP_API_Client {
 			$result = new WP_Error(
 				'enjinmel_invalid_response',
 				__( 'Unexpected EnjinMel API response.', 'enjinmel-smtp' ),
-				array( 'body' => $body_raw )
+				array( 'body' => str_replace( $api_key, '[redacted]', $body_raw ) )
 			);
 			do_action( 'enjinmel_smtp_after_send', $normalized, $payload, $result );
 			return $result;
 		}
 
 		$result = isset( $body['Result'] ) ? $body['Result'] : $body;
-		$status = isset( $result['StatusCode'] ) ? (string) $result['StatusCode'] : '';
+		$status = isset( $result['StatusCode'] ) && is_scalar( $result['StatusCode'] ) ? (string) $result['StatusCode'] : '';
 
 		if ( '200' !== $status && 'OK' !== strtoupper( $status ) ) {
-			$message      = isset( $result['Message'] ) ? $result['Message'] : __( 'Unknown error.', 'enjinmel-smtp' );
+			// Provider messages reach wp_mail_failed listeners and the email log.
+			array_walk_recursive(
+				$body,
+				static function ( &$value ) use ( $api_key ) {
+					if ( is_string( $value ) ) {
+						$value = str_replace( $api_key, '[redacted]', $value );
+					}
+				}
+			);
+			$result       = isset( $body['Result'] ) ? $body['Result'] : $body;
+			$message      = isset( $result['Message'] ) && is_string( $result['Message'] ) ? $result['Message'] : __( 'Unknown error.', 'enjinmel-smtp' );
 			$result_error = new WP_Error( 'enjinmel_api_error', $message, array( 'response' => $body ) );
 			do_action( 'enjinmel_smtp_after_send', $normalized, $payload, $result_error );
 			return $result_error;
@@ -273,7 +285,7 @@ class EnjinMel_SMTP_API_Client {
 	/**
 	 * Normalize attachments into the shape required by EnjinMel.
 	 *
-	 * @param array $attachments List of attachment paths.
+	 * @param string|array $attachments Attachment paths or in-memory files.
 	 * @return array|WP_Error
 	 */
 	private static function normalize_attachments( $attachments ) {
@@ -282,12 +294,12 @@ class EnjinMel_SMTP_API_Client {
 		}
 
 		if ( ! is_array( $attachments ) ) {
-			$attachments = array( $attachments );
+			$attachments = explode( "\n", str_replace( "\r\n", "\n", (string) $attachments ) );
 		}
 
 		$normalized = array();
 
-		foreach ( $attachments as $attachment ) {
+		foreach ( $attachments as $filename => $attachment ) {
 			if ( is_array( $attachment ) && isset( $attachment['name'], $attachment['data'] ) ) {
 				$raw      = (string) $attachment['data'];
 				$raw_size = strlen( $raw );
@@ -313,8 +325,11 @@ class EnjinMel_SMTP_API_Client {
 				continue;
 			}
 
-			$path = realpath( $attachment );
-			if ( false === $path || ! file_exists( $path ) ) {
+			if ( '' === $attachment ) {
+				continue;
+			}
+			$path = is_string( $attachment ) && false === strpos( $attachment, "\0" ) ? realpath( $attachment ) : false;
+			if ( false === $path || ! is_file( $path ) ) {
 				return new WP_Error( 'enjinmel_missing_attachment', __( 'Attachment file not found.', 'enjinmel-smtp' ), array( 'file' => $attachment ) );
 			}
 
@@ -340,7 +355,7 @@ class EnjinMel_SMTP_API_Client {
 			}
 
 			$normalized[] = array(
-				'Filename' => sanitize_file_name( wp_basename( $path ) ),
+				'Filename' => sanitize_file_name( is_string( $filename ) && '' !== $filename ? wp_basename( $filename ) : wp_basename( $path ) ),
 				'Content'  => base64_encode( $contents ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- API payload requires Base64 encoded attachments.
 			);
 		}
@@ -354,17 +369,20 @@ class EnjinMel_SMTP_API_Client {
 	 * @param string|array $addresses Recipient or list of recipients.
 	 * @return array
 	 */
-	private static function parse_addresses( $addresses ) {
+	public static function parse_addresses( $addresses ) {
 		if ( empty( $addresses ) ) {
 			return array();
 		}
 
 		if ( is_string( $addresses ) ) {
-			$addresses = wp_parse_list( $addresses );
+			$addresses = false === strpos( $addresses, '<' ) ? wp_parse_list( $addresses ) : self::split_named_addresses( $addresses );
 		}
 
 		$emails = array();
 		foreach ( (array) $addresses as $address ) {
+			if ( ! is_string( $address ) ) {
+				continue;
+			}
 			$parsed = self::parse_address( $address );
 			if ( $parsed && is_email( $parsed['email'] ) ) {
 				$emails[] = $parsed['email'];
@@ -372,6 +390,34 @@ class EnjinMel_SMTP_API_Client {
 		}
 
 		return array_unique( $emails );
+	}
+
+	/**
+	 * Split on commas outside quoted display names, respecting escaped quotes.
+	 *
+	 * @param string $address_list Address list containing a named mailbox.
+	 * @return array
+	 */
+	private static function split_named_addresses( $address_list ) {
+		$addresses = array();
+		$quoted    = false;
+		$start     = 0;
+		$length    = strlen( $address_list );
+		for ( $i = 0; $i < $length; ++$i ) {
+			if ( $quoted && '\\' === $address_list[ $i ] ) {
+				++$i;
+			} elseif ( '"' === $address_list[ $i ] ) {
+				$quoted = ! $quoted;
+			} elseif ( ! $quoted && ',' === $address_list[ $i ] ) {
+				$addresses[] = substr( $address_list, $start, $i - $start );
+				$start       = $i + 1;
+			}
+		}
+		if ( $quoted ) {
+			return array();
+		}
+		$addresses[] = substr( $address_list, $start );
+		return $addresses;
 	}
 
 	/**
@@ -415,13 +461,13 @@ class EnjinMel_SMTP_API_Client {
 					$normalized['from'] = self::parse_address( $content );
 					break;
 				case 'cc':
-					$normalized['cc'] = array_merge( $normalized['cc'], self::parse_address_list( $content ) );
+					$normalized['cc'] = array_merge( $normalized['cc'], self::parse_addresses( $content ) );
 					break;
 				case 'bcc':
-					$normalized['bcc'] = array_merge( $normalized['bcc'], self::parse_address_list( $content ) );
+					$normalized['bcc'] = array_merge( $normalized['bcc'], self::parse_addresses( $content ) );
 					break;
 				case 'reply-to':
-					$normalized['reply_to'] = array_merge( $normalized['reply_to'], self::parse_address_list( $content ) );
+					$normalized['reply_to'] = array_merge( $normalized['reply_to'], self::parse_addresses( $content ) );
 					break;
 				case 'content-type':
 					$normalized['content_type'] = strtolower( $content );
@@ -436,23 +482,6 @@ class EnjinMel_SMTP_API_Client {
 		$normalized['bcc'] = array_unique( $normalized['bcc'] );
 
 		return $normalized;
-	}
-
-	/**
-	 * Parse a header list into email strings.
-	 *
-	 * @param string $header_list Header list value.
-	 * @return array
-	 */
-	private static function parse_address_list( $header_list ) {
-		$emails = array();
-		foreach ( wp_parse_list( $header_list ) as $item ) {
-			$parsed = self::parse_address( $item );
-			if ( $parsed && is_email( $parsed['email'] ) ) {
-				$emails[] = $parsed['email'];
-			}
-		}
-		return $emails;
 	}
 
 	/**

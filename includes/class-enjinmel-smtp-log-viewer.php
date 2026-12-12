@@ -342,35 +342,24 @@ class EnjinMel_SMTP_Log_Viewer {
 	}
 
 	/**
-	 * Get logs with filtering and pagination.
+	 * Build the same filter conditions for the list and its full CSV export.
 	 *
-	 * @return array {
-	 * @type   array $logs         Array of log objects.
-	 * @type   int   $total        Total number of logs matching filter.
-	 * @type   int   $per_page     Items per page.
-	 * @type   int   $current_page Current page number.
-	 * @type   array $filters      Active log filters for CSV export.
-	 * }
+	 * @return array SQL conditions, placeholder values and active URL filters.
 	 */
-	private static function get_logs() {
+	private static function get_log_filters() {
 		global $wpdb;
 
-		$table = enjinmel_smtp_sanitize_table_name( enjinmel_smtp_active_log_table() );
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list-table filter/pagination params; values sanitized immediately below.
-		$search       = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$status       = isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '';
-		$date_from    = isset( $_GET['date_from'] ) ? sanitize_text_field( wp_unslash( $_GET['date_from'] ) ) : '';
-		$date_to      = isset( $_GET['date_to'] ) ? sanitize_text_field( wp_unslash( $_GET['date_to'] ) ) : '';
-		$per_page     = isset( $_GET['per_page'] ) ? absint( $_GET['per_page'] ) : 20;
-		$current_page = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
-		// phpcs:enable
-		$per_page     = max( 1, min( 100, $per_page ) );
-		$current_page = max( 1, $current_page );
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list-table filters; values sanitized immediately below.
+		$search    = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		$status    = isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '';
+		$date_from = isset( $_GET['date_from'] ) ? sanitize_text_field( wp_unslash( $_GET['date_from'] ) ) : '';
+		$date_to   = isset( $_GET['date_to'] ) ? sanitize_text_field( wp_unslash( $_GET['date_to'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$where_clauses = array( '1=1' );
 		$prepare_args  = array();
 
-		if ( ! empty( $search ) ) {
+		if ( '' !== $search ) {
 			$where_clauses[] = '(to_email LIKE %s OR subject LIKE %s)';
 			$search_term     = '%' . $wpdb->esc_like( $search ) . '%';
 			$prepare_args[]  = $search_term;
@@ -394,17 +383,52 @@ class EnjinMel_SMTP_Log_Viewer {
 
 		$where_sql = implode( ' AND ', $where_clauses );
 
+		$filters = array(
+			's'         => $search,
+			'status'    => $status,
+			'date_from' => $date_from,
+			'date_to'   => $date_to,
+		);
+
+		return array( $where_sql, $prepare_args, array_filter( $filters, 'strlen' ) );
+	}
+
+	/**
+	 * Get logs with filtering and pagination.
+	 *
+	 * @return array {
+	 * @type   array $logs         Array of log objects.
+	 * @type   int   $total        Total number of logs matching filter.
+	 * @type   int   $per_page     Items per page.
+	 * @type   int   $current_page Current page number.
+	 * @type   array $filters      Active log filters for CSV export.
+	 * }
+	 */
+	private static function get_logs() {
+		global $wpdb;
+
+		$table = enjinmel_smtp_sanitize_table_name( enjinmel_smtp_active_log_table() );
+
+		list( $where_sql, $prepare_args, $filters ) = self::get_log_filters();
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only pagination values bounded below.
+		$per_page     = isset( $_GET['per_page'] ) ? absint( $_GET['per_page'] ) : 20;
+		$current_page = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
+		// phpcs:enable
+		$per_page     = max( 1, min( 100, $per_page ) );
+		$current_page = max( 1, $current_page );
+
 		$count_sql = "SELECT COUNT(*) FROM `{$table}` WHERE {$where_sql}";
 		if ( ! empty( $prepare_args ) ) {
-			$count_sql = $wpdb->prepare( $count_sql, $prepare_args ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$count_sql = $wpdb->prepare( $count_sql, $prepare_args ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Fixed conditions from get_log_filters(), with placeholders for all user values.
 		}
 		$total = (int) $wpdb->get_var( $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name identifier-sanitized via enjinmel_smtp_sanitize_table_name(); values prepared.
 
 		$offset = ( $current_page - 1 ) * $per_page;
 
-		$logs_sql = "SELECT * FROM `{$table}` WHERE {$where_sql} ORDER BY timestamp DESC LIMIT %d OFFSET %d";
+		$logs_sql = "SELECT * FROM `{$table}` WHERE {$where_sql} ORDER BY timestamp DESC, id DESC LIMIT %d OFFSET %d";
 		$args     = array_merge( $prepare_args, array( $per_page, $offset ) );
-		$logs_sql = $wpdb->prepare( $logs_sql, $args ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$logs_sql = $wpdb->prepare( $logs_sql, $args ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Fixed conditions from get_log_filters(), with placeholders for all user values.
 
 		$logs = $wpdb->get_results( $logs_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name identifier-sanitized via enjinmel_smtp_sanitize_table_name(); values prepared.
 
@@ -413,14 +437,7 @@ class EnjinMel_SMTP_Log_Viewer {
 			'total'        => $total,
 			'per_page'     => $per_page,
 			'current_page' => $current_page,
-			'filters'      => array_filter(
-				array(
-					's'         => $search,
-					'status'    => $status,
-					'date_from' => $date_from,
-					'date_to'   => $date_to,
-				)
-			),
+			'filters'      => $filters,
 		);
 	}
 
@@ -467,74 +484,86 @@ class EnjinMel_SMTP_Log_Viewer {
 			wp_die( esc_html__( 'Unauthorized.', 'enjinmel-smtp' ) );
 		}
 
-		global $wpdb;
-		$table = enjinmel_smtp_sanitize_table_name( enjinmel_smtp_active_log_table() );
-
-		// phpcs:disable WordPress.Security.NonceVerification -- Nonce verified above via check_ajax_referer; values sanitized below.
-		$search    = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$status    = isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '';
-		$date_from = isset( $_GET['date_from'] ) ? sanitize_text_field( wp_unslash( $_GET['date_from'] ) ) : '';
-		$date_to   = isset( $_GET['date_to'] ) ? sanitize_text_field( wp_unslash( $_GET['date_to'] ) ) : '';
-		// phpcs:enable WordPress.Security.NonceVerification
-
-		$where_clauses = array( '1=1' );
-		$prepare_args  = array();
-
-		if ( ! empty( $search ) ) {
-			$where_clauses[] = '(to_email LIKE %s OR subject LIKE %s)';
-			$search_term     = '%' . $wpdb->esc_like( $search ) . '%';
-			$prepare_args[]  = $search_term;
-			$prepare_args[]  = $search_term;
+		// Finish every batch before starting a download. PHP removes the temporary stream on close.
+		$output = fopen( 'php://temp/maxmemory:262144', 'w+' );
+		$rows   = self::get_export_rows();
+		if ( ! $output || ! self::write_csv( $output, $rows ) || ! $rows->getReturn() || ! rewind( $output ) ) {
+			wp_die( esc_html__( 'Failed to export logs.', 'enjinmel-smtp' ), '', array( 'response' => 500 ) );
 		}
-
-		if ( ! empty( $status ) && in_array( $status, array( 'sent', 'failed' ), true ) ) {
-			$where_clauses[] = 'status = %s';
-			$prepare_args[]  = $status;
-		}
-
-		if ( ! empty( $date_from ) ) {
-			$where_clauses[] = 'timestamp >= %s';
-			$prepare_args[]  = $date_from . ' 00:00:00';
-		}
-
-		if ( ! empty( $date_to ) ) {
-			$where_clauses[] = 'timestamp <= %s';
-			$prepare_args[]  = $date_to . ' 23:59:59';
-		}
-
-		$where_sql = implode( ' AND ', $where_clauses );
-
-		$logs_sql = "SELECT * FROM `{$table}` WHERE {$where_sql} ORDER BY timestamp DESC";
-		if ( ! empty( $prepare_args ) ) {
-			$logs_sql = $wpdb->prepare( $logs_sql, $prepare_args ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		}
-
-		$logs = $wpdb->get_results( $logs_sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name identifier-sanitized via enjinmel_smtp_sanitize_table_name(); values prepared.
 
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename=enjinmel-smtp-logs-' . gmdate( 'Y-m-d-H-i-s' ) . '.csv' );
 		header( 'Pragma: no-cache' );
 		header( 'Expires: 0' );
 
-		$output = fopen( 'php://output', 'w' );
-		self::write_csv( $output, $logs );
-		fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Streaming to php://output is appropriate for CSV export.
+		fpassthru( $output );
+		fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the temporary CSV stream after download.
 		exit;
+	}
+
+	/**
+	 * Read a bounded batch at a time. The ID breaks ties between same-second sends.
+	 *
+	 * @return Generator Rows matching the current filters in newest-first order.
+	 */
+	private static function get_export_rows() {
+		global $wpdb;
+
+		$table = enjinmel_smtp_sanitize_table_name( enjinmel_smtp_active_log_table() );
+
+		list( $where_sql, $prepare_args ) = self::get_log_filters();
+
+		$batch_size = 500;
+		$last       = null;
+
+		do {
+			$args = $prepare_args;
+			$sql  = "SELECT * FROM `{$table}` WHERE {$where_sql}";
+			if ( $last ) {
+				$sql   .= ' AND (timestamp < %s OR (timestamp = %s AND id < %d))';
+				$args[] = $last->timestamp;
+				$args[] = $last->timestamp;
+				$args[] = $last->id;
+			}
+			$sql   .= ' ORDER BY timestamp DESC, id DESC LIMIT %d';
+			$args[] = $batch_size;
+
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Sanitized table, fixed filter clauses and prepared values. Export current rows without caching.
+			$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ) );
+			if ( $wpdb->last_error ) {
+				return false;
+			}
+			foreach ( $rows as $row ) {
+				yield (array) $row;
+				$last = $row;
+			}
+			$has_more = count( $rows ) === $batch_size;
+			unset( $rows );
+		} while ( $has_more );
+		return true;
 	}
 
 	/**
 	 * Stream the log rows as CSV using doubled quotes for enclosure escaping.
 	 *
 	 * @param resource $output Writable CSV stream.
-	 * @param array    $logs   Log rows to export.
+	 * @param iterable $logs   Log rows to export.
+	 * @return bool Whether all CSV writes succeeded.
 	 */
-	private static function write_csv( $output, array $logs ) {
-		if ( ! empty( $logs ) ) {
-			fputcsv( $output, array_keys( $logs[0] ), ',', '"', '' );
-			foreach ( $logs as $log ) {
-				fputcsv( $output, array_map( array( __CLASS__, 'neutralize_csv_formula_value' ), $log ), ',', '"', '' );
+	private static function write_csv( $output, iterable $logs ) {
+		$header_written = false;
+		foreach ( $logs as $log ) {
+			if ( ! $header_written ) {
+				if ( false === fputcsv( $output, array_keys( $log ), ',', '"', '' ) ) {
+					return false;
+				}
+				$header_written = true;
+			}
+			if ( false === fputcsv( $output, array_map( array( __CLASS__, 'neutralize_csv_formula_value' ), $log ), ',', '"', '' ) ) {
+				return false;
 			}
 		}
+		return true;
 	}
 
 	/**

@@ -4,7 +4,7 @@ description: Stable project facts, structure, workflows, resources, and constrai
 doc_type: context
 status: stable
 created: 2026-07-03
-updated: 2026-12-05
+updated: 2026-12-12
 tags:
   - project-memory
   - context
@@ -24,7 +24,7 @@ related:
 
 - Project purpose: WordPress plugin that intercepts `wp_mail()` and sends mail through the Enginemailer REST API for EnjinMel SMTP.
 - Primary users: WordPress site owners/admins who need transactional email delivery via Enginemailer; future maintainers preparing WordPress.org-compatible releases.
-- WordPress.org publishes EnjinMel SMTP `0.2.5` with plugin ID `335769` and slug `enjinmel-smtp`. The separate Plugin Directory asset SVN checkout holds the icon and screenshots in revision `3609733`. The banner and PNG icon fallback remain staged for a follow-up asset commit. The local patch passed a WordPress 7.1.5 smoke test and awaits final WordPress 7.2 testing.
+- WordPress.org publishes EnjinMel SMTP `0.2.5` with plugin ID `335769` and slug `enjinmel-smtp`. The separate Plugin Directory asset SVN checkout holds the icon and screenshots in revision `3609733`. The banner and PNG icon fallback remain staged for a follow-up asset commit. The retained December 10 `0.2.6` ZIP predates the December 12 fixes. Keep it as a baseline. The current candidate is `0.2.7` and needs its own release package. Live delivery remains pending.
 
 ## Architecture
 
@@ -33,8 +33,8 @@ related:
   - `EnjinMel_SMTP_API_Client` normalizes `wp_mail()` arguments and builds/sends REST payloads.
   - `EnjinMel_SMTP_Encryption` encrypts/decrypts stored API keys.
   - `EnjinMel_SMTP_Settings_Page` owns admin settings and test email AJAX flow.
-  - `EnjinMel_SMTP_Logging` records mail success/failure events and manages retention.
-  - `EnjinMel_SMTP_Log_Viewer` renders/searches/exports log records.
+  - `EnjinMel_SMTP_Logging` records mail results when logging is enabled and schedules daily cleanup only when missing.
+  - `EnjinMel_SMTP_Log_Viewer` uses the same filters and sort order for the log list and CSV export. The export reads 500 rows per batch, ordered by timestamp and ID.
 - The plugin is not namespaced. New functions use the `enjinmel_smtp_` prefix; legacy EngineMail/Enginemailer naming may appear for compatibility.
 - Runtime data includes the WordPress option key `enjinmel_smtp_settings` and log table name from `enjinmel_smtp_log_table_name()`.
 - Settings-page interactions are implemented in `assets/js/settings.js`, enqueued only on the EnjinMel settings screen, with AJAX configuration and translated strings supplied by WordPress.
@@ -55,7 +55,7 @@ related:
 ## Constraints
 
 - Target PHP compatibility is 7.4+; avoid newer PHP syntax.
-- The local plugin header and WordPress readme declare `Requires at least: 5.7`. The WordPress 5.7 minimum matches the introduction of `pre_wp_mail` and the verified local smoke test. `Tested up to` appears only in `readme.txt` and is set to 7.1, backed by the WordPress 7.1.5 checks.
+- The local plugin header and WordPress readme declare `Requires at least: 5.7` and `Requires PHP: 7.4`. The WordPress 5.7 minimum matches the introduction of `pre_wp_mail` and the verified local smoke test. `Tested up to: 7.2` appears only in `readme.txt` and is backed by the WordPress 7.2 final checks.
 - Follow WordPress Coding Standards and the security guidance in `AGENTS.md`.
 - Use WordPress APIs for HTTP, options, sanitization, escaping, admin actions, and database access where applicable.
 - Do not store secrets, API keys, credentials, database dumps, or sensitive personal data in project memory.

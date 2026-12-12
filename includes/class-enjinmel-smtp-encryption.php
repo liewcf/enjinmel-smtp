@@ -147,14 +147,25 @@ class EnjinMel_SMTP_Encryption {
 			$iv  = self::generate_random_key();
 
 			// Use add_option with autoload=no to prevent loading secrets on every request.
-			$key_added = add_option( 'enjinmel_smtp_encryption_key', $key, '', 'no' );
-			$iv_added  = add_option( 'enjinmel_smtp_encryption_iv', $iv, '', 'no' );
+			$key_added = add_option( 'enjinmel_smtp_encryption_key', $key, '', false );
+			$iv_added  = add_option( 'enjinmel_smtp_encryption_iv', $iv, '', false );
 
 			if ( ! $key_added || ! $iv_added ) {
 				return new WP_Error( 'enjinmel_key_generation_failed', __( 'Failed to generate and store encryption keys.', 'enjinmel-smtp' ) );
 			}
 		} else {
-			// Migration: Update existing options to autoload=no if they're currently autoloaded.
+			// Only migrate legacy autoloaded options. Normal sends should never write here.
+			$autoloaded = wp_load_alloptions();
+			if ( ! isset( $autoloaded['enjinmel_smtp_encryption_key'] ) && ! isset( $autoloaded['enjinmel_smtp_encryption_iv'] ) ) {
+				return array( $key, $iv );
+			}
+
+			if ( function_exists( 'wp_set_options_autoload' ) ) {
+				wp_set_options_autoload( array( 'enjinmel_smtp_encryption_key', 'enjinmel_smtp_encryption_iv' ), false );
+				return array( $key, $iv );
+			}
+
+			// WordPress versions before 6.4 do not provide an autoload setter.
 			global $wpdb;
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time option autoload migration for plugin-managed option rows.
 				$wpdb->prepare(
@@ -163,6 +174,7 @@ class EnjinMel_SMTP_Encryption {
 					'enjinmel_smtp_encryption_iv'
 				)
 			);
+			wp_cache_delete( 'alloptions', 'options' );
 		}
 
 		return array( $key, $iv );

@@ -120,6 +120,7 @@ class API_Client_Test extends WP_UnitTestCase {
 
 		$this->assertTrue( $result, 'wp_mail() should return true on success.' );
 		$this->assertNotEmpty( $requests, 'HTTP request should have been dispatched.' );
+		$this->assertSame( 0, $requests[0]['args']['redirection'], 'Keep the API key and mail payload on the configured endpoint.' );
 
 		$payload = json_decode( $requests[0]['args']['body'], true );
 		$this->assertSame( 'recipient@example.com', $payload['ToEmail'] );
@@ -137,6 +138,66 @@ class API_Client_Test extends WP_UnitTestCase {
 		$this->assertSame( 'recipient@example.com', $before_hook['normalized']['to'][0], 'Normalized recipient should be passed to before hook.' );
 		$this->assertSame( 'recipient@example.com', $after_hook['normalized']['to'][0], 'Normalized recipient should be passed to after hook.' );
 		$this->assertIsArray( $after_hook['response'], 'After hook should receive the final API response array.' );
+	}
+
+	/**
+	 * A display name is not a second recipient, even when it looks like an address.
+	 */
+	public function test_named_recipients_and_attachment_filenames_follow_core() {
+		$payload = null;
+		add_filter(
+			'pre_http_request',
+			function ( $pre, $args ) use ( &$payload ) {
+				$payload = json_decode( $args['body'], true );
+				return array(
+					'response' => array( 'code' => 200 ),
+					'body'     => '{"Result":{"StatusCode":"200"}}',
+				);
+			},
+			10,
+			2
+		);
+
+		$file = wp_tempnam();
+		try {
+			file_put_contents( $file, 'sample' );
+			$result = wp_mail(
+				'display@example.org <recipient@example.org>, other@example.org',
+				'Subject',
+				'Message',
+				array( 'Cc: Support "East, display@example.org, Team" <copy@example.org>', 'Bcc: "Support \"Desk, display@example.org, Team" <private@example.org>' ),
+				array( 'report.txt' => $file )
+			);
+			$this->assertTrue( $result );
+			$this->assertSame( 'recipient@example.org,other@example.org', $payload['ToEmail'] );
+			$this->assertSame( array( 'copy@example.org' ), $payload['CCEmails'] );
+			$this->assertSame( array( 'private@example.org' ), $payload['BCCEmails'] );
+			$this->assertSame( 'report.txt', $payload['Attachments'][0]['Filename'] );
+			$this->assertSame( base64_encode( 'sample' ), $payload['Attachments'][0]['Content'] );
+		} finally {
+			unlink( $file );
+		}
+	}
+
+	/**
+	 * Fail safely when a provider echoes the submitted key in an error message.
+	 */
+	public function test_provider_error_keeps_key_out_of_failure_details() {
+		add_filter(
+			'pre_http_request',
+			function ( $pre, $args ) {
+				return array(
+					'response' => array( 'code' => 200 ),
+					'body'     => wp_json_encode( array( 'Result' => array( 'StatusCode' => 400, 'Message' => 'Rejected ' . $args['headers']['APIKey'] ) ) ),
+				);
+			},
+			10,
+			2
+		);
+
+		$error = wp_mail( 'recipient@example.org', 'Subject', 'Body' );
+		$this->assertWPError( $error );
+		$this->assertFalse( strpos( wp_json_encode( $error ), 'test-api-key' ) );
 	}
 
 	/**

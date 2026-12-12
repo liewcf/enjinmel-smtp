@@ -3,7 +3,7 @@
  * Plugin Name: EnjinMel SMTP
  * Plugin URI:  https://github.com/liewcf/enjinmel-smtp
  * Description: Replaces the default WordPress email sending functionality with Enginemailer API key for enhanced deliverability and reliability.
- * Version:     0.2.5
+ * Version:     0.2.7
  * Author:      Liew CheonFong
  * Author URI:  https://github.com/liewcf
  * License:     GPLv2 or later
@@ -291,7 +291,7 @@ function enjinmel_smtp_enqueue_settings_assets( $hook ) {
 		'enjinmel-smtp-settings',
 		plugins_url( 'assets/js/settings.js', __FILE__ ),
 		array( 'jquery' ),
-		'0.2.5',
+		'0.2.7',
 		true
 	);
 
@@ -379,8 +379,12 @@ function enjinmel_smtp_options_page() {
  * @return array Sanitized settings.
  */
 function enjinmel_smtp_settings_sanitize( $input ) {
+	// Read without running migrations, which can themselves call this sanitizer via update_option().
 	$output   = array();
-	$existing = enjinmel_smtp_get_settings( array() );
+	$existing = get_option( enjinmel_smtp_option_key(), null );
+	if ( ! is_array( $existing ) ) {
+		$existing = get_option( 'enginemail_smtp_settings', array() );
+	}
 
 	$output['campaign_name'] = isset( $input['campaign_name'] ) ? sanitize_text_field( $input['campaign_name'] ) : '';
 	$output['template_id']   = isset( $input['template_id'] ) ? sanitize_text_field( $input['template_id'] ) : '';
@@ -415,8 +419,8 @@ function enjinmel_smtp_settings_sanitize( $input ) {
 	$submitted_key = isset( $input['api_key'] ) ? trim( (string) $input['api_key'] ) : '';
 	if ( '' !== $submitted_key ) {
 
-		// Check if the submitted value is a masked key (contains asterisks).
-		if ( strpos( $submitted_key, '*' ) !== false ) {
+		// Preserve masked input and unchanged legacy ciphertext during migration.
+		if ( strpos( $submitted_key, '*' ) !== false || ( isset( $existing['api_key'] ) && $submitted_key === $existing['api_key'] ) ) {
 			// Keep the existing encrypted key.
 			$output['api_key'] = isset( $existing['api_key'] ) ? $existing['api_key'] : '';
 		} elseif ( strncmp( $submitted_key, 'v2:', 3 ) === 0 ) {

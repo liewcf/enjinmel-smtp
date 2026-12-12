@@ -4,7 +4,7 @@ description: Important project, product, technical, process, or content decision
 doc_type: decision_log
 status: active
 created: 2026-07-03
-updated: 2026-12-05
+updated: 2026-12-12
 tags:
   - project-memory
   - decisions
@@ -45,3 +45,16 @@ related:
 ## 2026-12-05
 
 - Require WordPress 5.7 for the next release. It introduced the `pre_wp_mail` hook the plugin uses for mail routing. Local smoke tests on PHP 7.4.33 confirmed successful routing through the Enginemailer mock on WordPress 5.7. WordPress 5.3 attempted the disabled local mail fallback. [WordPress hook reference](https://developer.wordpress.org/reference/hooks/pre_wp_mail/)
+
+## 2026-12-10
+
+- Use `0.2.6` for the local release candidate and declare `Tested up to: 7.2` in `readme.txt` based on the final compatibility tests. The README download continues to point to the published `0.2.5` package.
+
+## 2026-12-12
+
+- Use `0.2.7` for the reviewed source so it is distinct from the retained `0.2.6` test ZIP. Keep the published download at `0.2.5` until WordPress.org publication.
+
+- Preserve the next scheduled cleanup on each request. Clearing the event first caused two database writes and reset the daily job to run immediately. Follow the [WordPress scheduling guidance](https://developer.wordpress.org/plugins/cron/scheduling-wp-cron-events/).
+- Keep the credential format and migrate autoloaded key options only when needed. Use the WordPress autoload API where available and keep the fallback for WordPress 5.7–6.3.
+- Use 500-row CSV batches. This used less memory than batches of 1,000 or 2,000 in local tests. The ID breaks ties across batches when messages share a timestamp. Complete the temporary CSV before sending headers so a failed query cannot produce a partial download.
+- Preserve the plugin’s existing `WP_Error` failure contract and legacy error codes for this patch. [WordPress recommends a boolean result](https://developer.wordpress.org/reference/hooks/pre_wp_mail/). Callers that treat any truthy value as success can misread failures. Review that compatibility change separately.

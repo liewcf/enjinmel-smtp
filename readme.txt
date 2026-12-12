@@ -2,9 +2,9 @@
 Contributors: lcf
 Tags: email, smtp, transactional email, wp_mail, email delivery
 Requires at least: 5.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.5
+Stable tag: 0.2.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -90,6 +90,16 @@ Yes! Any plugin that uses WordPress's standard `wp_mail()` function will automat
 
 == Changelog ==
 
+= 0.2.7 =
+* Fixed: Keep email addresses in display names out of the recipient list, including in Cc and Bcc.
+* Fixed: Turning off Enable Logging stops new log entries. Existing entries stay in place.
+* Fixed: Prevent repeated settings migration and preserve custom attachment filenames.
+* Security: Block redirects on mail submissions and redact API keys echoed in provider errors.
+* Performance: Avoid repeated database writes for scheduled cleanup and encryption settings. Export logs in smaller batches to reduce memory use.
+* Fixed: Email Logs CSV downloads include all matching rows across pages and preserve quotes and backslashes without PHP 8.4 deprecation warnings.
+* Changed: Raised the minimum WordPress version to 5.7 and verified compatibility with WordPress 7.2.
+* Changed: Restored PHP 7.4 compatibility for development dependencies and updated tests for newer PHP versions.
+
 = 0.2.5 =
 * Fixed: Restored legacy EngineMail compatibility helpers for settings, log migration, cron cleanup, and mail failure metadata while keeping current EnjinMel behavior.
 * Fixed: Hardened Send Test Email recipient validation to reject tampered input instead of sanitizing it into a different address.
@@ -146,6 +156,9 @@ Yes! Any plugin that uses WordPress's standard `wp_mail()` function will automat
 * Test email functionality
 
 == Upgrade Notice ==
+
+= 0.2.7 =
+Fixes unintended recipients and the logging opt-out. Requires WordPress 5.7 or later. Tested with WordPress 7.2.
 
 = 0.2.5 =
 COMPATIBILITY UPDATE: Verifies WordPress 7.0 support, restores legacy EngineMail upgrade paths, and hardens Send Test Email validation.

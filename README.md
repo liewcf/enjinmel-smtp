@@ -3,11 +3,11 @@
 [![WordPress Compatibility](https://img.shields.io/badge/wordpress-5.7%2B-blue.svg)](https://wordpress.org/)
 [![PHP Version](https://img.shields.io/badge/php-7.4%2B-purple.svg)](https://www.php.net/)
 [![License](https://img.shields.io/badge/license-GPLv2%2B-green.svg)](LICENSE.txt)
-[![Version](https://img.shields.io/badge/version-0.2.5-blue.svg)](https://wordpress.org/plugins/enjinmel-smtp/)
+[![Published version](https://img.shields.io/badge/version-0.2.5-blue.svg)](https://wordpress.org/plugins/enjinmel-smtp/)
 
 Replace WordPress's default email sending with the Enginemailer REST API for improved deliverability and reliability.
 
-> **Latest Release (v0.2.5):** WordPress 7.0 compatibility release that restores legacy EngineMail upgrade paths, hardens test-email validation, and aligns the WordPress test stack. [Release Notes](RELEASE-NOTES-v0.2.5.md) | [Download 0.2.5 from WordPress.org](https://downloads.wordpress.org/plugin/enjinmel-smtp.0.2.5.zip)
+> **Latest published release (0.2.5):** WordPress 7.0 compatibility release that restores legacy EngineMail upgrade paths, hardens test-email validation, and aligns the WordPress test stack. [0.2.5 release notes](RELEASE-NOTES-v0.2.5.md) | [Download 0.2.5 from WordPress.org](https://downloads.wordpress.org/plugin/enjinmel-smtp.0.2.5.zip)
 
 > **Important:** This plugin is an independent WordPress integration and is not affiliated with or endorsed by Enginemailer.
 
@@ -269,7 +269,11 @@ define('ENJINMEL_SMTP_PURGE_LOGS_ON_UNINSTALL', true);
 
 See [CHANGELOG.md](CHANGELOG.md) for detailed version history.
 
-### Current Version: 0.2.5
+### Candidate version 0.2.7
+
+Fixes unintended recipients, honors the logging opt-out, and reduces memory use for filtered CSV exports on WordPress 7.2. See the [draft 0.2.7 release notes](RELEASE-NOTES-v0.2.7.md).
+
+### Published version 0.2.5
 
 **WordPress 7.0 compatibility and maintenance**
 
