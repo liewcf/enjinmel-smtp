@@ -16,7 +16,7 @@ class EnjinMel_SMTP_API_Client {
 
 
 	private const ENDPOINT             = 'https://api.enginemailer.com/RESTAPI/V2/Submission/SendEmail';
-	private const MAX_ATTACHMENT_BYTES = 5242880; // 5MB per current API limits.
+	private const MAX_ATTACHMENT_BYTES = 5242880; // Combined raw bytes per message.
 
 	/**
 	 * Submit an email payload to the EnjinMel REST endpoint.
@@ -297,70 +297,90 @@ class EnjinMel_SMTP_API_Client {
 			$attachments = explode( "\n", str_replace( "\r\n", "\n", (string) $attachments ) );
 		}
 
-		$normalized = array();
-
+		// Check the complete set before reading files or allocating Base64 strings.
+		$total = 0;
 		foreach ( $attachments as $filename => $attachment ) {
+			if ( '' === $attachment ) {
+				unset( $attachments[ $filename ] );
+				continue;
+			}
+
 			if ( is_array( $attachment ) && isset( $attachment['name'], $attachment['data'] ) ) {
-				$raw      = (string) $attachment['data'];
-				$raw_size = strlen( $raw );
-				if ( $raw_size > self::MAX_ATTACHMENT_BYTES ) {
-					return new WP_Error(
-						'enjinmel_attachment_too_large',
-						sprintf(
-							/* translators: %s: file name */
-							__( 'Attachment %s exceeds the 5MB EnjinMel API limit.', 'enjinmel-smtp' ),
-							sanitize_file_name( $attachment['name'] )
-						),
-						array(
-							'file' => $attachment['name'],
-							'size' => $raw_size,
-						)
-					);
+				$file = $attachment['name'];
+				$size = strlen( (string) $attachment['data'] );
+			} else {
+				$path = is_string( $attachment ) && false === strpos( $attachment, "\0" ) ? realpath( $attachment ) : false;
+				if ( false === $path || ! is_file( $path ) ) {
+					return new WP_Error( 'enjinmel_missing_attachment', __( 'Attachment file not found.', 'enjinmel-smtp' ), array( 'file' => $attachment ) );
 				}
 
-				$normalized[] = array(
-					'Filename' => sanitize_file_name( $attachment['name'] ),
-					'Content'  => base64_encode( $raw ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- API payload requires Base64 encoded attachments.
-				);
-				continue;
+				$file = $attachment;
+				$size = filesize( $path );
+				if ( false === $size ) {
+					return new WP_Error( 'enjinmel_unreadable_attachment', __( 'Unable to read attachment.', 'enjinmel-smtp' ), array( 'file' => $attachment ) );
+				}
+				$attachments[ $filename ] = $path;
 			}
 
-			if ( '' === $attachment ) {
-				continue;
-			}
-			$path = is_string( $attachment ) && false === strpos( $attachment, "\0" ) ? realpath( $attachment ) : false;
-			if ( false === $path || ! is_file( $path ) ) {
-				return new WP_Error( 'enjinmel_missing_attachment', __( 'Attachment file not found.', 'enjinmel-smtp' ), array( 'file' => $attachment ) );
-			}
-
-			$size = filesize( $path );
-			if ( false !== $size && $size > self::MAX_ATTACHMENT_BYTES ) {
+			if ( $size > self::MAX_ATTACHMENT_BYTES ) {
 				return new WP_Error(
 					'enjinmel_attachment_too_large',
 					sprintf(
 						/* translators: %s: file name */
 						__( 'Attachment %s exceeds the 5MB EnjinMel API limit.', 'enjinmel-smtp' ),
-						wp_basename( $path )
+						sanitize_file_name( wp_basename( $file ) )
 					),
 					array(
-						'file' => $attachment,
+						'file' => $file,
 						'size' => $size,
 					)
 				);
 			}
+			$total += $size;
+			if ( $total > self::MAX_ATTACHMENT_BYTES ) {
+				return self::attachment_total_error();
+			}
+		}
 
-			$contents = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading local attachment from disk.
-			if ( false === $contents ) {
-				return new WP_Error( 'enjinmel_unreadable_attachment', __( 'Unable to read attachment.', 'enjinmel-smtp' ), array( 'file' => $attachment ) );
+		$normalized = array();
+		$remaining  = self::MAX_ATTACHMENT_BYTES;
+		foreach ( $attachments as $filename => $attachment ) {
+			if ( is_array( $attachment ) ) {
+				$name     = $attachment['name'];
+				$contents = (string) $attachment['data'];
+			} else {
+				$name = wp_basename( is_string( $filename ) && '' !== $filename ? $filename : $attachment );
+				// Read one extra byte to detect growth since the size check without truncating a send.
+				$contents = file_get_contents( $attachment, false, null, 0, $remaining + 1 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bounded read of a local attachment.
+				if ( false === $contents ) {
+					return new WP_Error( 'enjinmel_unreadable_attachment', __( 'Unable to read attachment.', 'enjinmel-smtp' ), array( 'file' => $attachment ) );
+				}
 			}
 
+			$remaining -= strlen( $contents );
+			if ( $remaining < 0 ) {
+				return self::attachment_total_error();
+			}
 			$normalized[] = array(
-				'Filename' => sanitize_file_name( is_string( $filename ) && '' !== $filename ? wp_basename( $filename ) : wp_basename( $path ) ),
+				'Filename' => sanitize_file_name( $name ),
 				'Content'  => base64_encode( $contents ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- API payload requires Base64 encoded attachments.
 			);
+			unset( $contents );
 		}
 
 		return $normalized;
+	}
+
+	/**
+	 * Report a combined attachment size failure before dispatch.
+	 *
+	 * @return WP_Error
+	 */
+	private static function attachment_total_error() {
+		return new WP_Error(
+			'enjinmel_attachments_too_large',
+			__( 'The combined attachment size exceeds the 5 MB EnjinMel API limit.', 'enjinmel-smtp' )
+		);
 	}
 
 	/**
@@ -375,7 +395,7 @@ class EnjinMel_SMTP_API_Client {
 		}
 
 		if ( is_string( $addresses ) ) {
-			$addresses = false === strpos( $addresses, '<' ) ? wp_parse_list( $addresses ) : self::split_named_addresses( $addresses );
+			$addresses = self::split_named_addresses( $addresses );
 		}
 
 		$emails = array();
@@ -383,9 +403,15 @@ class EnjinMel_SMTP_API_Client {
 			if ( ! is_string( $address ) ) {
 				continue;
 			}
-			$parsed = self::parse_address( $address );
-			if ( $parsed && is_email( $parsed['email'] ) ) {
-				$emails[] = $parsed['email'];
+
+			// Validate the original mailbox. sanitize_email() can change its destination.
+			$email = trim( $address );
+			// Match one mailbox. Only quoted display text may contain commas or angle brackets.
+			if ( preg_match( '/^(?:[^",<>]++|"(?:[^"\\\\]++|\\\\.)*")*<([^<>]+)>$/D', $email, $matches ) ) {
+				$email = trim( $matches[1] );
+			}
+			if ( is_email( $email ) ) {
+				$emails[] = $email;
 			}
 		}
 
@@ -395,7 +421,7 @@ class EnjinMel_SMTP_API_Client {
 	/**
 	 * Split on commas outside quoted display names, respecting escaped quotes.
 	 *
-	 * @param string $address_list Address list containing a named mailbox.
+	 * @param string $address_list Comma-separated list of plain or named mailboxes.
 	 * @return array
 	 */
 	private static function split_named_addresses( $address_list ) {

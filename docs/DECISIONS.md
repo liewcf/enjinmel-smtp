@@ -61,4 +61,8 @@ related:
 
 ## 2026-12-18
 
+- Apply the [Enginemailer V2 attachment limit](https://enginemailer.zendesk.com/hc/en-us/articles/23132996552473-Submitting-Transactional-Emails-via-REST-API-Version-2) of 5 MB across all attachments. Keep the existing 5,242,880 raw-byte interpretation for compatibility. The guide does not specify byte units or whether Base64 overhead counts. The [service terms](https://www.enginemailer.com/legal/termsofservice) also describe a 5 MB whole-message limit, so passing this local check does not guarantee delivery.
+
+- Validate recipient mailboxes before any character removal. `sanitize_email()` could turn an invalid address into someone else's mailbox. Keep valid recipients in mixed lists and use the existing failure path when no valid To address remains. Leave sender handling unchanged.
+
 - Supersede the December 12 decision to return a `WP_Error` for EnjinMel failures. WordPress treated a failed password reset email as a successful send because the object evaluated to true. Return `false` after firing `wp_mail_failed` once. Keep the internal API result, error metadata, legacy codes, and earlier mail blockers unchanged.

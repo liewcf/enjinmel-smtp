@@ -23,6 +23,14 @@ related:
 
 ## 2026-12-18
 
+- Fixed whitespace splitting in plain recipient strings. The new regression test failed before the correction. With outbound networking blocked on WordPress 7.0, PHP 8.4 and MySQL 8.4, both fixes passed 20 focused tests (211 assertions) and the full suite (81 tests, 394 assertions). PHPCS, PHP lint and diff checks passed.
+
+- Updated the API client and its unit tests. Oversized sets now return `enjinmel_attachments_too_large` before dispatch. Preserved the single-file error. Four regression cases failed on the previous client and passed after the change. The exact limit passed. With outbound networking blocked, WordPress 7.0 on PHP 8.4 and MySQL 8.4 passed 17 focused tests (185 assertions) and all 80 tests (388 assertions). PHPCS, PHP lint and diff checks passed.
+- Standalone PHP 8.6 probe with mocked HTTP and six references to one 4 MiB file exhausted a 64 MiB limit during JSON encoding before the fix (68.08 MiB peak with 128 MiB available). The fixed client rejected the set at 4 MiB peak on PHP 8.6 and 6 MiB on PHP 7.4.33. One 4 MiB file reached the mock on both. These peaks exclude a full WordPress bootstrap. No live delivery.
+
+- Changed recipient parsing in `includes/class-enjinmel-smtp-api-client.php`. Six checks failed before the fix. The mock transport received invalid addresses and both the payload and log showed rewritten mailboxes. API client, logging and integration tests cover malformed and Unicode domains, combined mailboxes in one array entry, quoted names, plus tags, duplicates and mixed To, Cc and Bcc lists.
+- With external networking disabled, the focused tests passed (14 tests, 183 assertions) and the full suite passed (75 tests, 366 assertions) on WordPress 7.0, PHP 8.4 and MySQL 8.4. PHPCS and PHP lint passed. No live delivery or packaging.
+
 - Updated the mail filter in `enjinmel-smtp.php` to return `false` on failure. The settings page captures the matching error during the test send and removes its listener in `finally`. The settings script displays JSON error messages as text even on HTTP 500.
 - Added regression coverage in the API client, AJAX handler, and logging tests. Nine checks failed before the fix, including the WordPress password reset test. The full suite passed on WordPress 7.2, MySQL 8.4.11, and PHP 7.4.33 and 8.4.28 (71 tests and 310 assertions each). PHPCS, PHP lint, JavaScript syntax, and a Node check of the HTTP 500 message and fallback passed.
 - With outbound traffic blocked, WordPress 5.7 on PHP 7.4.33 and the mail paths in Contact Form 7 6.2.6 and WooCommerce 10.9.1 and 11.1.0 on WordPress 7.2 with PHP 8.4.28 returned `false` and fired one failure hook for missing configuration. These checks exercised mail calls only. The full PHP matrix, browser checks, packaging, and live delivery remain pending for this revision.

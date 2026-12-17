@@ -95,14 +95,14 @@ class Email_Sending_Test extends WP_UnitTestCase {
 
 		$headers = array(
 			'From: Custom Sender <sender@example.com>',
-			'Cc: copy@example.com',
-			'Bcc: hidden@example.com',
+			'Cc: Auth <auth@exämple.org>, copy@example.com',
+			'Bcc: bad@exam_ple.org, hidden@example.com',
 			'Reply-To: helpdesk@example.com',
 			'Content-Type: text/html; charset=UTF-8',
 		);
 
 		$result = wp_mail(
-			array( 'primary@example.com', 'secondary@example.com' ),
+			array( 'primary@example.com', '"Doe, Jane <Sales>" <secondary+tag@example.com>', 'primary@example.com', 'ross@exam_ple.org' ),
 			'Integration Subject',
 			'<p>HTML body</p>',
 			$headers
@@ -117,7 +117,7 @@ class Email_Sending_Test extends WP_UnitTestCase {
 		$this->assertCount( 1, $requests );
 		$payload = json_decode( $requests[0]['args']['body'], true );
 
-		$this->assertSame( 'primary@example.com,secondary@example.com', $payload['ToEmail'] );
+		$this->assertSame( 'primary@example.com,secondary+tag@example.com', $payload['ToEmail'] );
 		$this->assertSame( 'Integration Subject', $payload['Subject'] );
 		$this->assertSame( 'sender@example.com', $payload['SenderEmail'] );
 		$this->assertSame( 'Custom Sender', $payload['SenderName'] );

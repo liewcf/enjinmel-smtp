@@ -39,6 +39,10 @@ related:
 
 ## Done
 
+- 2026-12-18: Fixed excessive memory use for oversized attachment sets in local 0.2.7. Include the aggregate limit in pending package checks.
+
+- 2026-12-18: Fixed recipient rewriting in the local 0.2.7 source. Include this change in the pending package checks.
+
 - 2026-12-18: Fixed and tested the `wp_mail()` failure return in the local 0.2.7 candidate. See the [test results](CHANGELOG_WORK.md#2026-12-18).
 
 - 2026-12-12: Updated the plugin metadata, changelog, and [draft release notes](../RELEASE-NOTES-v0.2.7.md) for `0.2.7`.

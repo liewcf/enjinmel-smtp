@@ -262,7 +262,7 @@ class Logging_Test extends WP_UnitTestCase {
 	public function test_logging_tracks_named_mailbox_and_respects_opt_out() {
 		global $wpdb;
 		$mail = array(
-			'to'      => '"Display, Name" <recipient@example.org>',
+			'to'      => '"Display, Name" <recipient@example.org>, ross@exam_ple.org',
 			'subject' => 'Example',
 			'message' => 'Private message body',
 		);

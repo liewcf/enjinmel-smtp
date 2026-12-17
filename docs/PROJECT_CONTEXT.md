@@ -31,6 +31,8 @@ related:
 - In `enjinmel-smtp.php`, EnjinMel returns `true` or `false` for its own sends and passes earlier non-null `pre_wp_mail` results through unchanged. The API client returns an array or `WP_Error` internally. Integrations receive failure details through `wp_mail_failed`.
 - Core classes live in `includes/`:
   - `EnjinMel_SMTP_API_Client` normalizes `wp_mail()` arguments and builds/sends REST payloads.
+  - Delivery and logging share `parse_addresses()`. It splits strings on commas outside quoted names, validates original mailboxes with `is_email()`, skips invalid entries and removes duplicates. Each recipient array element represents one mailbox.
+  - The client checks a combined 5,242,880 raw bytes across disk and in-memory attachments before encoding. It counts repeated files each time and bounds file reads by the remaining budget plus one byte to detect growth.
   - `EnjinMel_SMTP_Encryption` encrypts/decrypts stored API keys.
   - `EnjinMel_SMTP_Settings_Page` owns admin settings and test email AJAX flow.
   - `EnjinMel_SMTP_Logging` records mail results when logging is enabled and schedules daily cleanup only when missing.

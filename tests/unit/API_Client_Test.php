@@ -145,6 +145,34 @@ class API_Client_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Whitespace inside a mailbox must not turn a fragment into a recipient.
+	 */
+	public function test_whitespace_in_string_mailboxes() {
+		$payload = null;
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, $args ) use ( &$payload ) {
+				$payload = json_decode( $args['body'], true );
+				return array(
+					'response' => array( 'code' => 200 ),
+					'body'     => '{"Result":{"StatusCode":"200"}}',
+				);
+			},
+			10,
+			2
+		);
+
+		$this->assertFalse( wp_mail( 'alice smith@example.org', 'Subject', 'Body' ) );
+		$this->assertNull( $payload );
+
+		$headers = array( 'Cc: bob jones@example.org', 'Bcc: admin@example.org .uk' );
+		$this->assertTrue( wp_mail( 'one@example.org, two@example.org', 'Subject', 'Body', $headers ) );
+		$this->assertSame( 'one@example.org,two@example.org', $payload['ToEmail'] );
+		$this->assertArrayNotHasKey( 'CCEmails', $payload );
+		$this->assertArrayNotHasKey( 'BCCEmails', $payload );
+	}
+
+	/**
 	 * A display name is not a second recipient, even when it looks like an address.
 	 */
 	public function test_named_recipients_and_attachment_filenames_follow_core() {
@@ -184,6 +212,87 @@ class API_Client_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Count every occurrence and both sources against one raw byte limit.
+	 *
+	 * @dataProvider attachment_totals
+	 */
+	public function test_attachment_total_limit( $sources, $extra_byte ) {
+		$file     = wp_tempnam();
+		$requests = 0;
+		add_filter(
+			'pre_http_request',
+			static function () use ( &$requests ) {
+				++$requests;
+				return array(
+					'response' => array( 'code' => 200 ),
+					'body'     => '{"Result":{"StatusCode":"200"}}',
+				);
+			}
+		);
+
+		try {
+			$half = 5 * MB_IN_BYTES / 2;
+			$data = str_repeat( 'x', $half );
+			$this->assertSame( $half, file_put_contents( $file, $data ) );
+			$files = $extra_byte ? array( array( 'name' => 'extra.txt', 'data' => 'x' ) ) : array();
+			foreach ( $sources as $source ) {
+				$files[] = 'disk' === $source ? $file : array( 'name' => 'sample.txt', 'data' => $data );
+			}
+
+			$failures = did_action( 'wp_mail_failed' );
+			$before   = did_action( 'enjinmel_smtp_before_send' );
+			$result   = wp_mail( 'recipient@example.org', 'Subject', 'Body', array(), $files );
+			$this->assertSame( ! $extra_byte, $result );
+			$this->assertSame( $extra_byte ? 0 : 1, $requests );
+			$this->assertSame( $before + $requests, did_action( 'enjinmel_smtp_before_send' ) );
+			$this->assertSame( $failures + (int) $extra_byte, did_action( 'wp_mail_failed' ) );
+		} finally {
+			unlink( $file );
+		}
+	}
+
+	public static function attachment_totals() {
+		return array(
+			'exact limit'     => array( array( 'disk', 'memory' ), false ),
+			'repeated path'   => array( array( 'disk', 'disk' ), true ),
+			'in memory'       => array( array( 'memory', 'memory' ), true ),
+			'mixed sources'   => array( array( 'memory', 'disk' ), true ),
+		);
+	}
+
+	/**
+	 * A file that grows after preflight must not be sent truncated.
+	 */
+	public function test_attachment_growth_after_preflight() {
+		$file = wp_tempnam();
+		try {
+			file_put_contents( $file, 'x' );
+			add_filter(
+				'sanitize_file_name',
+				static function ( $name ) use ( $file ) {
+					if ( 'first.txt' === $name ) {
+						$handle = fopen( $file, 'r+' );
+						ftruncate( $handle, 5 * MB_IN_BYTES );
+						fclose( $handle );
+					}
+					return $name;
+				}
+			);
+			add_filter( 'pre_http_request', '__return_true' );
+			$result = EnjinMel_SMTP_API_Client::send(
+				array(
+					'to'          => 'recipient@example.org',
+					'attachments' => array( array( 'name' => 'first.txt', 'data' => 'x' ), $file ),
+				)
+			);
+			$this->assertWPError( $result );
+			$this->assertSame( 'enjinmel_attachments_too_large', $result->get_error_code() );
+		} finally {
+			unlink( $file );
+		}
+	}
+
+	/**
 	 * @dataProvider mail_failures
 	 */
 	public function test_wp_mail_failure_contract( $case, $response, $message ) {
@@ -193,6 +302,8 @@ class API_Client_Test extends WP_UnitTestCase {
 			delete_option( 'enjinmel_smtp_settings' );
 		} elseif ( 'recipient' === $case ) {
 			$to = '';
+		} elseif ( is_array( $case ) ) {
+			$to = $case;
 		} elseif ( 'attachment' === $case ) {
 			$files[] = __DIR__ . '/nonexistent.txt';
 		}
@@ -245,6 +356,10 @@ class API_Client_Test extends WP_UnitTestCase {
 		return array(
 			'no key'     => array( 'configuration', null, 'EnjinMel API key is not configured.' ),
 			'no address' => array( 'recipient', null, 'Email recipient is required.' ),
+			'malformed domain' => array( array( 'ross@exam_ple.org' ), null, 'Email recipient is required.' ),
+			'Unicode domain' => array( array( 'Auth <auth@exämple.org>' ), null, 'Email recipient is required.' ),
+			'combined addresses' => array( array( 'a@one.org,b@two.org' ), null, 'Email recipient is required.' ),
+			'combined named addresses' => array( array( 'A <a@one.org>, B <b@two.org>' ), null, 'Email recipient is required.' ),
 			'no file'    => array( 'attachment', null, 'Attachment file not found.' ),
 			'timeout'    => array( 'transport', new WP_Error( 'http_request_failed', 'Timeout' ), 'Unable to reach the EnjinMel API.' ),
 			'HTTP 500'   => array( 'http', array( 'response' => array( 'code' => 500 ), 'body' => 'test-api-key' ), 'EnjinMel API returned HTTP 500.' ),
