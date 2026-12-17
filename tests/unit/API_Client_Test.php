@@ -116,10 +116,14 @@ class API_Client_Test extends WP_UnitTestCase {
 			3
 		);
 
-		$result = wp_mail( 'recipient@example.com', 'REST Subject', 'Hello from REST transport.' );
+		$successes = did_action( 'wp_mail_succeeded' );
+		$failures  = did_action( 'wp_mail_failed' );
+		$result    = wp_mail( 'recipient@example.com', 'REST Subject', 'Hello from REST transport.' );
 
 		$this->assertTrue( $result, 'wp_mail() should return true on success.' );
-		$this->assertNotEmpty( $requests, 'HTTP request should have been dispatched.' );
+		$this->assertCount( 1, $requests );
+		$this->assertSame( $successes + 1, did_action( 'wp_mail_succeeded' ) );
+		$this->assertSame( $failures, did_action( 'wp_mail_failed' ) );
 		$this->assertSame( 0, $requests[0]['args']['redirection'], 'Keep the API key and mail payload on the configured endpoint.' );
 
 		$payload = json_decode( $requests[0]['args']['body'], true );
@@ -180,40 +184,92 @@ class API_Client_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Fail safely when a provider echoes the submitted key in an error message.
+	 * @dataProvider mail_failures
 	 */
-	public function test_provider_error_keeps_key_out_of_failure_details() {
+	public function test_wp_mail_failure_contract( $case, $response, $message ) {
+		$to    = 'recipient@example.org';
+		$files = array();
+		if ( 'configuration' === $case ) {
+			delete_option( 'enjinmel_smtp_settings' );
+		} elseif ( 'recipient' === $case ) {
+			$to = '';
+		} elseif ( 'attachment' === $case ) {
+			$files[] = __DIR__ . '/nonexistent.txt';
+		}
+
+		$requests = 0;
+		$errors   = array();
 		add_filter(
 			'pre_http_request',
-			function ( $pre, $args ) {
-				return array(
-					'response' => array( 'code' => 200 ),
-					'body'     => wp_json_encode( array( 'Result' => array( 'StatusCode' => 400, 'Message' => 'Rejected ' . $args['headers']['APIKey'] ) ) ),
-				);
-			},
-			10,
-			2
+			static function () use ( &$requests, $response ) {
+				++$requests;
+				return $response ?? new WP_Error( 'unexpected_request' );
+			}
+		);
+		add_action(
+			'wp_mail_failed',
+			static function ( $error ) use ( &$errors ) {
+				$errors[] = $error;
+			}
 		);
 
-		$error = wp_mail( 'recipient@example.org', 'Subject', 'Body' );
+		$successes = did_action( 'wp_mail_succeeded' );
+		$fallbacks = did_action( 'phpmailer_init' );
+		$result    = wp_mail( $to, 'Subject', 'Body', array(), $files );
+		$this->assertFalse( $result );
+		$this->assertSame( null === $response ? 0 : 1, $requests );
+		$this->assertSame( $successes, did_action( 'wp_mail_succeeded' ) );
+		$this->assertSame( $fallbacks, did_action( 'phpmailer_init' ) );
+		$this->assertCount( 1, $errors );
+		$error = $errors[0];
 		$this->assertWPError( $error );
-		$this->assertFalse( strpos( wp_json_encode( $error ), 'test-api-key' ) );
+		$this->assertSame( array( 'wp_mail_failed', 'enjinmel_rest_failure', 'enginemail_rest_failure' ), $error->get_error_codes() );
+		$this->assertSame( $message, $error->get_error_message() );
+		$details = $error->get_error_data( 'enjinmel_rest_failure' );
+		$this->assertSame( $details, $error->get_error_data( 'enginemail_rest_failure' ) );
+		if ( 'transport' === $case ) {
+			$this->assertSame( $response, $details['error'] );
+		} elseif ( 'http' === $case ) {
+			$this->assertSame( 500, $details['code'] );
+		} elseif ( 'provider' === $case ) {
+			$this->assertSame( $message, $details['response']['Result']['Message'] );
+		}
+		$this->assertSame( $to, $error->get_error_data()['to'] );
+		$this->assertSame( 'Subject', $error->get_error_data()['subject'] );
+		$this->assertSame( $files, $error->get_error_data()['attachments'] );
+		$this->assertSame( 'enjinmel_rest', $error->get_error_data()['transport'] );
+		$this->assertStringNotContainsString( 'test-api-key', wp_json_encode( $error ) );
 	}
 
-	/**
-	 * Ensure missing API configuration causes wp_mail to return WP_Error.
-	 *
-	 * @return void
-	 */
-	public function test_wp_mail_errors_when_api_key_missing() {
+	public static function mail_failures() {
+		return array(
+			'no key'     => array( 'configuration', null, 'EnjinMel API key is not configured.' ),
+			'no address' => array( 'recipient', null, 'Email recipient is required.' ),
+			'no file'    => array( 'attachment', null, 'Attachment file not found.' ),
+			'timeout'    => array( 'transport', new WP_Error( 'http_request_failed', 'Timeout' ), 'Unable to reach the EnjinMel API.' ),
+			'HTTP 500'   => array( 'http', array( 'response' => array( 'code' => 500 ), 'body' => 'test-api-key' ), 'EnjinMel API returned HTTP 500.' ),
+			'bad JSON'   => array( 'json', array( 'response' => array( 'code' => 200 ), 'body' => 'test-api-key' ), 'Unexpected EnjinMel API response.' ),
+			'rejected'   => array( 'provider', array( 'response' => array( 'code' => 200 ), 'body' => '{"Result":{"StatusCode":400,"Message":"Rejected test-api-key"}}' ), 'Rejected [redacted]' ),
+		);
+	}
+
+	public function test_password_reset_detects_transport_failure() {
+		$user = self::factory()->user->create_and_get();
+		add_filter( 'pre_http_request', static function () {
+			return new WP_Error( 'http_request_failed', 'Timeout' );
+		} );
+		$result = retrieve_password( $user->user_login );
+		$this->assertWPError( $result );
+		$this->assertSame( 'retrieve_password_email_failure', $result->get_error_code() );
+	}
+
+	public function test_mail_failure_in_truthy_and_typed_callers() {
 		delete_option( 'enjinmel_smtp_settings' );
-
-		$result = wp_mail( 'recipient@example.com', 'Subject', 'Body' );
-
-		$this->assertInstanceOf( WP_Error::class, $result, 'wp_mail should return WP_Error when API key is missing.' );
-		$error_codes = $result->get_error_codes();
-		$this->assertContains( 'enjinmel_rest_failure', $error_codes, 'Expected EnjinMel error code to be present.' );
-		$this->assertContains( 'enginemail_rest_failure', $error_codes, 'Expected legacy EngineMail error code to remain for compatibility.' );
+		$notify = static function (): bool {
+			return wp_mail( 'recipient@example.org', 'Subject', 'Body' );
+		};
+		$this->assertFalse( (bool) wp_mail( 'recipient@example.org', 'Subject', 'Body' ) );
+		$this->assertFalse( $notify() );
 	}
 
 	/**

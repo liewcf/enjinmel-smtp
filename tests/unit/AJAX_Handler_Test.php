@@ -178,6 +178,42 @@ class AJAX_Handler_Test extends WP_Ajax_UnitTestCase {
 		}
 	}
 
+	public function test_test_email_reports_redacted_failure_and_removes_listener() {
+		update_option( 'enjinmel_smtp_settings', array(
+			'api_key'    => EnjinMel_SMTP_Encryption::encrypt( 'mock-secret' ),
+			'from_email' => 'sender@example.org',
+		) );
+		add_filter( 'pre_http_request', static function () {
+			return array( 'response' => array( 'code' => 200 ), 'body' => '{"StatusCode":400,"Message":"Rejected mock-secret"}' );
+		} );
+		$this->assert_test_email_error( 'Rejected [redacted]' );
+	}
+
+	public function test_test_email_ignores_unrelated_failure() {
+		add_filter( 'pre_wp_mail', static function ( $pre, $args ) {
+			$args['to'] = 'other@example.org';
+			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'Unrelated', $args ) );
+			return false;
+		}, 1, 2 );
+		$this->assert_test_email_error( 'EnjinMel API did not confirm the send.' );
+	}
+
+	private function assert_test_email_error( $expected ) {
+		global $wp_filter;
+		$before         = $wp_filter['wp_mail_failed']->callbacks;
+		$_POST['nonce'] = wp_create_nonce( 'enjinmel_smtp_send_test_email' );
+		$_POST['to']    = 'fail@example.org';
+		try {
+			$this->_handleAjax( 'enjinmel_smtp_send_test_email' );
+			$this->fail( 'Expected AJAX response.' );
+		} catch ( WPAjaxDieContinueException $e ) {
+			$response = json_decode( $this->_last_response, true );
+			$this->assertFalse( $response['success'] );
+			$this->assertSame( $expected, $response['data']['message'] );
+			$this->assertSame( $before, $wp_filter['wp_mail_failed']->callbacks );
+		}
+	}
+
 	/**
 	 * Test that email sanitization strips malicious content.
 	 *

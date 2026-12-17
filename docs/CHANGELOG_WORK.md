@@ -4,7 +4,7 @@ description: Dated notes on changed files, deliverables, tooling, checks, and ve
 doc_type: work_log
 status: active
 created: 2026-07-03
-updated: 2026-12-12
+updated: 2026-12-18
 tags:
   - project-memory
   - changelog
@@ -20,6 +20,12 @@ related:
 ---
 
 # Work Changelog
+
+## 2026-12-18
+
+- Updated the mail filter in `enjinmel-smtp.php` to return `false` on failure. The settings page captures the matching error during the test send and removes its listener in `finally`. The settings script displays JSON error messages as text even on HTTP 500.
+- Added regression coverage in the API client, AJAX handler, and logging tests. Nine checks failed before the fix, including the WordPress password reset test. The full suite passed on WordPress 7.2, MySQL 8.4.11, and PHP 7.4.33 and 8.4.28 (71 tests and 310 assertions each). PHPCS, PHP lint, JavaScript syntax, and a Node check of the HTTP 500 message and fallback passed.
+- With outbound traffic blocked, WordPress 5.7 on PHP 7.4.33 and the mail paths in Contact Form 7 6.2.6 and WooCommerce 10.9.1 and 11.1.0 on WordPress 7.2 with PHP 8.4.28 returned `false` and fired one failure hook for missing configuration. These checks exercised mail calls only. The full PHP matrix, browser checks, packaging, and live delivery remain pending for this revision.
 
 ## 2026-12-12
 

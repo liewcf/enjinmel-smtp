@@ -4,6 +4,10 @@ The 0.2.7 release candidate prevents email addresses in display names from becom
 
 ## Mail and settings
 
+When EnjinMel fails to send an email, `wp_mail()` now returns `false`. This lets WordPress detect failed password reset emails and helps form plugins recognize send failures. When a test email fails, the settings page shows the error message if one is available.
+
+If your integration checks the return value for a `WP_Error`, check for `false` instead. Use the `wp_mail_failed` action to get the `WP_Error` and its existing error codes.
+
 - Mail submissions no longer follow redirects. The plugin redacts the API key if the provider includes it in an error message.
 - The plugin preserves custom attachment filenames and accepts file paths separated by newlines.
 - Saving legacy settings no longer triggers repeated migration. The plugin keeps the daily cleanup schedule and avoids repeated database writes when reading encryption settings.
@@ -17,7 +21,7 @@ The plugin reads 500 log entries at a time to reduce memory use. It finishes pre
 ## Compatibility
 
 - Requires WordPress 5.7 or higher and PHP 7.4 or higher. WordPress 5.7 introduced the hook EnjinMel SMTP uses to route mail.
-- Tested the mail and logging changes on WordPress 7.2 with PHP 7.4, 8.4, and 8.6 using mocked delivery.
+- Tests with mocked delivery covered the updated mail and logging behavior on WordPress 7.2 with PHP 7.4 and 8.4.
 
 ## Development tooling
 

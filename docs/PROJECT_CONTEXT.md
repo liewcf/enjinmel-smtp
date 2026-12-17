@@ -4,7 +4,7 @@ description: Stable project facts, structure, workflows, resources, and constrai
 doc_type: context
 status: stable
 created: 2026-07-03
-updated: 2026-12-12
+updated: 2026-12-18
 tags:
   - project-memory
   - context
@@ -28,7 +28,7 @@ related:
 
 ## Architecture
 
-- Main bootstrap: `enjinmel-smtp.php`.
+- In `enjinmel-smtp.php`, EnjinMel returns `true` or `false` for its own sends and passes earlier non-null `pre_wp_mail` results through unchanged. The API client returns an array or `WP_Error` internally. Integrations receive failure details through `wp_mail_failed`.
 - Core classes live in `includes/`:
   - `EnjinMel_SMTP_API_Client` normalizes `wp_mail()` arguments and builds/sends REST payloads.
   - `EnjinMel_SMTP_Encryption` encrypts/decrypts stored API keys.

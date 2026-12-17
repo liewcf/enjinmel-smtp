@@ -277,6 +277,22 @@ class Logging_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( $mail['message'], wp_json_encode( $rows ) );
 	}
 
+	public function test_failed_mail_logs_once_only_when_enabled() {
+		global $wpdb;
+
+		foreach ( array( 1, 0 ) as $enabled ) {
+			update_option( enjinmel_smtp_option_key(), array( 'enable_logging' => $enabled ) );
+			$this->assertFalse( wp_mail( 'recipient@example.org', 'Failure ' . $enabled, 'Private body' ) );
+		}
+
+		$rows = $wpdb->get_results( "SELECT * FROM {$this->table}", ARRAY_A );
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 'Failure 1', $rows[0]['subject'] );
+		$this->assertSame( 'failed', $rows[0]['status'] );
+		$this->assertSame( 'EnjinMel API key is not configured.', $rows[0]['error_message'] );
+		$this->assertStringNotContainsString( 'Private body', wp_json_encode( $rows ) );
+	}
+
 	/**
 	 * An export spanning multiple batches includes each matching ID once, even at a tied timestamp.
 	 */

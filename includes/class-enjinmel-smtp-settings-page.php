@@ -217,17 +217,35 @@ class EnjinMel_SMTP_Settings_Page {
 
 		$subject = __( 'EnjinMel SMTP Test Email', 'enjinmel-smtp' );
 		$message = __( 'This is a test email sent from the EnjinMel SMTP plugin settings page.', 'enjinmel-smtp' );
-		$sent    = wp_mail( $to, $subject, $message );
+		$failure = '';
 
-		if ( is_wp_error( $sent ) ) {
-			wp_send_json_error( array( 'message' => $sent->get_error_message() ), 500 );
+		// Other hooks can send mail during this request. Only report this test's failure.
+		$capture_failure = static function ( $error ) use ( &$failure, $to, $subject, $message ) {
+			$data = is_wp_error( $error ) ? $error->get_error_data( 'wp_mail_failed' ) : null;
+			if ( isset( $data['to'], $data['subject'], $data['message'] )
+				&& array( $to ) === (array) $data['to'] && $subject === $data['subject'] && $message === $data['message'] ) {
+				$failure = $error->get_error_message( 'wp_mail_failed' );
+			}
+		};
+
+		add_action( 'wp_mail_failed', $capture_failure );
+		try {
+			$sent = wp_mail( $to, $subject, $message );
+		} finally {
+			remove_action( 'wp_mail_failed', $capture_failure );
 		}
 
 		if ( true === $sent ) {
 			wp_send_json_success( array( 'message' => __( 'Email sent successfully.', 'enjinmel-smtp' ) ) );
 		}
 
-		wp_send_json_error( array( 'message' => __( 'EnjinMel API did not confirm the send.', 'enjinmel-smtp' ) ), 500 );
+		if ( is_wp_error( $sent ) ) {
+			$failure = $sent->get_error_message();
+		}
+		if ( ! is_string( $failure ) || '' === $failure ) {
+			$failure = __( 'EnjinMel API did not confirm the send.', 'enjinmel-smtp' );
+		}
+		wp_send_json_error( array( 'message' => $failure ), 500 );
 	}
 }
 add_action( 'admin_init', array( 'EnjinMel_SMTP_Settings_Page', 'add_settings_fields' ) );

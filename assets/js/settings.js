@@ -38,7 +38,14 @@
 
 				message = response && response.data && response.data.message ? response.data.message : strings.failed;
 				result.text( strings.errorPrefix + message );
-			} ).fail( function () {
+			} ).fail( function ( xhr ) {
+				var response = xhr.responseJSON;
+
+				if ( response && response.data && typeof response.data.message === 'string' && response.data.message ) {
+					result.text( strings.errorPrefix + response.data.message );
+					return;
+				}
+
 				result.text( strings.requestFailed );
 			} );
 		} );

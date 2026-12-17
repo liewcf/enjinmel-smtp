@@ -461,7 +461,7 @@ function enjinmel_smtp_settings_sanitize_legacy( $input ) {
  *
  * @param  null|bool|WP_Error $preemptive_return Preemptive return value.
  * @param  array              $args              Mail arguments.
- * @return bool|WP_Error
+ * @return bool|WP_Error Boolean for EnjinMel sends. Earlier non-null results pass through unchanged.
  */
 function enjinmel_smtp_pre_wp_mail( $preemptive_return, $args ) {
 	if ( null !== $preemptive_return ) {
@@ -501,7 +501,8 @@ function enjinmel_smtp_pre_wp_mail( $preemptive_return, $args ) {
 		 */
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Mirror core hook to maintain wp_mail compatibility.
 		do_action( 'wp_mail_failed', $error );
-		return $error;
+		// Keep the API error in diagnostics. Mail callers expect a boolean.
+		return false;
 	}
 
 	/**

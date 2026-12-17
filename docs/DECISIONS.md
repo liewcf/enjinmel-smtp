@@ -4,7 +4,7 @@ description: Important project, product, technical, process, or content decision
 doc_type: decision_log
 status: active
 created: 2026-07-03
-updated: 2026-12-12
+updated: 2026-12-18
 tags:
   - project-memory
   - decisions
@@ -58,3 +58,7 @@ related:
 - Keep the credential format and migrate autoloaded key options only when needed. Use the WordPress autoload API where available and keep the fallback for WordPress 5.7–6.3.
 - Use 500-row CSV batches. This used less memory than batches of 1,000 or 2,000 in local tests. The ID breaks ties across batches when messages share a timestamp. Complete the temporary CSV before sending headers so a failed query cannot produce a partial download.
 - Preserve the plugin’s existing `WP_Error` failure contract and legacy error codes for this patch. [WordPress recommends a boolean result](https://developer.wordpress.org/reference/hooks/pre_wp_mail/). Callers that treat any truthy value as success can misread failures. Review that compatibility change separately.
+
+## 2026-12-18
+
+- Supersede the December 12 decision to return a `WP_Error` for EnjinMel failures. WordPress treated a failed password reset email as a successful send because the object evaluated to true. Return `false` after firing `wp_mail_failed` once. Keep the internal API result, error metadata, legacy codes, and earlier mail blockers unchanged.

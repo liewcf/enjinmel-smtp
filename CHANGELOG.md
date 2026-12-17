@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Disabled redirects for mail submissions and redacted the API key from provider error messages.
 
 ### Fixed
+- Return `false` when EnjinMel fails to send mail so callers can detect the failure. The `wp_mail_failed` action still receives a `WP_Error` with the details.
 - Turning off Enable Logging now stops new entries for both successful and failed sends.
 - Saving legacy settings no longer restarts the migration. Existing encrypted keys stay intact.
 - Preserved custom attachment filenames and supported newline-separated paths.

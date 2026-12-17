@@ -4,7 +4,7 @@ description: Current tasks, blockers, verification state, and recommended next a
 doc_type: task_state
 status: active
 created: 2026-07-03
-updated: 2026-12-12
+updated: 2026-12-18
 tags:
   - project-memory
   - tasks
@@ -35,9 +35,11 @@ related:
 ## Recommended Next Action
 
 - Keep the December 10 `dist/enjinmel-smtp-0.2.6.zip` unchanged. It lacks the recipient and logging fixes. Build a separate `0.2.7` candidate from the reviewed source. Record its checksum and repeat the package, install, upgrade, and browser checks against that exact ZIP.
-- Review the existing `WP_Error` return behavior and lack of inline image support in the REST payload before release. Real delivery still requires approval for the send, test credential use, and recipient inbox.
+- Review the lack of inline image support in the REST payload before release. Real delivery still requires approval for the send, test credential use, and recipient inbox.
 
 ## Done
+
+- 2026-12-18: Fixed and tested the `wp_mail()` failure return in the local 0.2.7 candidate. See the [test results](CHANGELOG_WORK.md#2026-12-18).
 
 - 2026-12-12: Updated the plugin metadata, changelog, and [draft release notes](../RELEASE-NOTES-v0.2.7.md) for `0.2.7`.
 - 2026-12-12: [Local WordPress 7.2 review](CHANGELOG_WORK.md#2026-12-12) completed with mocked mail. A temporary upgrade package preserved all 16 synthetic logs and settings.

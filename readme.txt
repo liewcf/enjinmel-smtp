@@ -91,6 +91,7 @@ Yes! Any plugin that uses WordPress's standard `wp_mail()` function will automat
 == Changelog ==
 
 = 0.2.7 =
+* Fixed: `wp_mail()` returns `false` when EnjinMel fails to send an email. Use the `wp_mail_failed` action to get the error details.
 * Fixed: Keep email addresses in display names out of the recipient list, including in Cc and Bcc.
 * Fixed: Turning off Enable Logging stops new log entries. Existing entries stay in place.
 * Fixed: Prevent repeated settings migration and preserve custom attachment filenames.
