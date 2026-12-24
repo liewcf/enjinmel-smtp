@@ -1,6 +1,6 @@
 # EnjinMel SMTP 0.2.7 release notes
 
-The 0.2.7 release candidate prevents email addresses in display names from becoming extra To, Cc, or Bcc recipients. Turning off **Enable Logging** stops new entries for both successful and failed sends. Existing logs stay in place.
+EnjinMel SMTP 0.2.7 prevents email addresses in display names from becoming extra To, Cc, or Bcc recipients. Turning off **Enable Logging** stops new entries for both successful and failed sends. Existing logs stay in place.
 
 ## Mail and settings
 
@@ -11,6 +11,10 @@ If your integration checks the return value for a `WP_Error`, check for `false` 
 - Mail submissions no longer follow redirects. The plugin redacts the API key if the provider includes it in an error message.
 - The plugin preserves custom attachment filenames and accepts file paths separated by newlines.
 - Saving legacy settings no longer triggers repeated migration. The plugin keeps the daily cleanup schedule and avoids repeated database writes when reading encryption settings.
+
+## Known limitation for inline images
+
+As in 0.2.5, EnjinMel SMTP keeps `cid:` references in the email but omits the images passed to `wp_mail()` through `$embeds`. A signature logo can be missing even when the log shows the message as sent. The plugin still includes regular file attachments in the request to Enginemailer.
 
 ## Email logs
 

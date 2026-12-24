@@ -3,11 +3,11 @@
 [![WordPress Compatibility](https://img.shields.io/badge/wordpress-5.7%2B-blue.svg)](https://wordpress.org/)
 [![PHP Version](https://img.shields.io/badge/php-7.4%2B-purple.svg)](https://www.php.net/)
 [![License](https://img.shields.io/badge/license-GPLv2%2B-green.svg)](LICENSE.txt)
-[![Published version](https://img.shields.io/badge/version-0.2.5-blue.svg)](https://wordpress.org/plugins/enjinmel-smtp/)
+[![Published version](https://img.shields.io/badge/version-0.2.7-blue.svg)](https://wordpress.org/plugins/enjinmel-smtp/)
 
 Replace WordPress's default email sending with the Enginemailer REST API for improved deliverability and reliability.
 
-> **Latest published release (0.2.5):** WordPress 7.0 compatibility release that restores legacy EngineMail upgrade paths, hardens test-email validation, and aligns the WordPress test stack. [0.2.5 release notes](RELEASE-NOTES-v0.2.5.md) | [Download 0.2.5 from WordPress.org](https://downloads.wordpress.org/plugin/enjinmel-smtp.0.2.5.zip)
+> **EnjinMel SMTP 0.2.7** prevents unintended recipients and respects your email logging settings. [Release notes](RELEASE-NOTES-v0.2.7.md) · [Download 0.2.7 from WordPress.org](https://downloads.wordpress.org/plugin/enjinmel-smtp.0.2.7.zip)
 
 > **Important:** This plugin is an independent WordPress integration and is not affiliated with or endorsed by Enginemailer.
 
@@ -40,7 +40,7 @@ This plugin connects your WordPress site to the Enginemailer service API.
 
 ### Via WordPress Admin
 
-1. Download the latest release from the plugin repository
+1. Download the stable ZIP from [EnjinMel SMTP on WordPress.org](https://wordpress.org/plugins/enjinmel-smtp/).
 2. Navigate to **Plugins → Add New → Upload Plugin**
 3. Choose the downloaded ZIP file and click **Install Now**
 4. Click **Activate Plugin**
@@ -203,11 +203,11 @@ bash scripts/create-new-feature.sh "feature description"
 
 # Get active feature paths
 bash scripts/get-feature-paths.sh
-
-# Build a lean distribution zip (excludes tests/docs/dev files)
-mkdir -p dist
-git archive --format=zip --output dist/enjinmel-smtp.zip --worktree-attributes HEAD
 ```
+
+### Release packages
+
+[WordPress.org](https://wordpress.org/plugins/enjinmel-smtp/) provides the stable plugin and updates. On GitHub, download the plugin ZIP attached to the release. GitHub’s automatic source archives can include development files.
 
 ### Code Standards
 
@@ -269,11 +269,11 @@ define('ENJINMEL_SMTP_PURGE_LOGS_ON_UNINSTALL', true);
 
 See [CHANGELOG.md](CHANGELOG.md) for detailed version history.
 
-### Candidate version 0.2.7
+### Version 0.2.7
 
-Fixes unintended recipients, honors the logging opt-out, and reduces memory use for filtered CSV exports on WordPress 7.2. See the [draft 0.2.7 release notes](RELEASE-NOTES-v0.2.7.md).
+Fixes unintended recipients, honors the logging opt-out, and reduces memory use for filtered CSV exports on WordPress 7.2. See the [0.2.7 release notes](RELEASE-NOTES-v0.2.7.md).
 
-### Published version 0.2.5
+### Version 0.2.5
 
 **WordPress 7.0 compatibility and maintenance**
 

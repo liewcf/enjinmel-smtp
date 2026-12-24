@@ -67,6 +67,10 @@ You can obtain an API key from the Enginemailer portal at https://portal.enginem
 
 The plugin uses AES-256-CBC encryption to securely store your API key in the database. By default, the plugin auto-generates and stores encryption keys in the database. For enhanced security in shared hosting or high-security environments, you can optionally define custom `ENJINMEL_SMTP_KEY` and `ENJINMEL_SMTP_IV` constants in your `wp-config.php` file.
 
+= Why is my email signature logo missing? =
+
+EnjinMel SMTP does not include images embedded with the `$embeds` argument of `wp_mail()`. Your email may appear as sent in the log, but the recipient may see a missing logo or other inline image. If the recipient needs the image file, send it as a regular attachment.
+
 = Can I view sent email logs? =
 
 Yes! The plugin includes a comprehensive log viewer accessible from the WordPress admin menu. You can filter, search, and export email logs.
