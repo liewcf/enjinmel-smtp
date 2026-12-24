@@ -12,10 +12,10 @@ node_modules/
 # Environment and config files
 .env
 .env.local
- .env.*
- !.env.example
- .envrc
- .direnv/
+.env.*
+!.env.example
+.envrc
+.direnv/
 wp-config-local.php
 wp-config.local.php
 
