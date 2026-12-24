@@ -4,7 +4,7 @@ description: Important project, product, technical, process, or content decision
 doc_type: decision_log
 status: active
 created: 2026-07-03
-updated: 2026-12-18
+updated: 2026-12-25
 tags:
   - project-memory
   - decisions
@@ -66,3 +66,9 @@ related:
 - Validate recipient mailboxes before any character removal. `sanitize_email()` could turn an invalid address into someone else's mailbox. Keep valid recipients in mixed lists and use the existing failure path when no valid To address remains. Leave sender handling unchanged.
 
 - Supersede the December 12 decision to return a `WP_Error` for EnjinMel failures. WordPress treated a failed password reset email as a successful send because the object evaluated to true. Return `false` after firing `wp_mail_failed` once. Keep the internal API result, error metadata, legacy codes, and earlier mail blockers unchanged.
+
+## 2026-12-24
+
+- Use WordPress.org for stable downloads and Git for source history. Two local ZIPs labeled 0.2.5 had different contents. Keep versioned candidates with their checksums and verify the WordPress.org files before attaching the official ZIP to a GitHub release. This supersedes the earlier guidance to distribute Git archives.
+- The maintainer accepted the existing [inline image limitation](../RELEASE-NOTES-v0.2.7.md#known-limitation-for-inline-images) for 0.2.7 only. The new FAQ changed the ZIP checksum. The December 20 ZIP remains available for comparison. The revised candidate passed separate tests. A real send and each publication required separate approval.
+- Compare the candidate with the WordPress.org download file by file. WordPress.org repackaged 0.2.7 without changing any of the 13 files. Keep both [ZIP checksums](../tasks/plan.md) and attach the exact WordPress.org ZIP to GitHub. Corrections to an immutable package require a new version.

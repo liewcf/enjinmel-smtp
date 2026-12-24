@@ -4,7 +4,7 @@ description: Stable project facts, structure, workflows, resources, and constrai
 doc_type: context
 status: stable
 created: 2026-07-03
-updated: 2026-12-18
+updated: 2026-12-25
 tags:
   - project-memory
   - context
@@ -24,7 +24,7 @@ related:
 
 - Project purpose: WordPress plugin that intercepts `wp_mail()` and sends mail through the Enginemailer REST API for EnjinMel SMTP.
 - Primary users: WordPress site owners/admins who need transactional email delivery via Enginemailer; future maintainers preparing WordPress.org-compatible releases.
-- WordPress.org publishes EnjinMel SMTP `0.2.5` with plugin ID `335769` and slug `enjinmel-smtp`. The separate Plugin Directory asset SVN checkout holds the icon and screenshots in revision `3609733`. The banner and PNG icon fallback remain staged for a follow-up asset commit. The retained December 10 `0.2.6` ZIP predates the December 12 fixes. Keep it as a baseline. The current candidate is `0.2.7` and needs its own release package. Live delivery remains pending.
+- [WordPress.org](https://wordpress.org/plugins/enjinmel-smtp/) distributes stable releases and updates (plugin ID `335769`, slug `enjinmel-smtp`). GitHub `main` holds development code. The immutable [v0.2.7 release](https://github.com/liewcf/enjinmel-smtp/releases/tag/v0.2.7) includes the WordPress.org ZIP. See [current tasks](TASKS.md) for release status.
 
 ## Architecture
 
@@ -40,7 +40,7 @@ related:
 - The plugin is not namespaced. New functions use the `enjinmel_smtp_` prefix; legacy EngineMail/Enginemailer naming may appear for compatibility.
 - Runtime data includes the WordPress option key `enjinmel_smtp_settings` and log table name from `enjinmel_smtp_log_table_name()`.
 - Settings-page interactions are implemented in `assets/js/settings.js`, enqueued only on the EnjinMel settings screen, with AJAX configuration and translated strings supplied by WordPress.
-- Public distribution is controlled by `.gitattributes` export-ignore rules so development assets are excluded from archive builds.
+- EnjinMel SMTP 0.2.7 omits images supplied through the `$embeds` argument of `wp_mail()`. The HTML retains the `cid:` reference. A sent log entry does not confirm that a recipient can see the image. Ordinary attachments use a separate path.
 
 ## Development Workflow
 
@@ -49,10 +49,10 @@ related:
 - Test stack: PHPUnit `^9.6` with unit and integration suites (`phpunit.xml`); WordPress 7.0 testing uses `wp-phpunit` `^7.0` and PHPUnit Polyfills `^4.0`.
 - Test bootstrap: `tests/bootstrap.php` reads `WP_TESTS_DIR`, falling back to `/tmp/wordpress-tests-lib` on macOS.
 - Optional local WP environment: `@wordpress/env` (`wp-env`) is documented in the README.
-- Distribution: `git archive` with `.gitattributes` `export-ignore` rules (see `AGENTS.md` for exact commands).
+- Follow the [release plan](../tasks/plan.md) for Pressship packaging and immutable GitHub releases. Keep official ZIPs in `dist/releases/`, tested candidates in `dist/candidates/`, and older builds in `dist/archive/`. Git ignores all three directories.
 - WordPress.org display assets are not part of the release ZIP. In the Plugin Directory SVN checkout, add them to the top-level `assets/` directory beside `trunk` and `tags`, using the documented filenames (for example, `banner-772x250.png`, `banner-1544x500.png`, `icon-256x256.png`, `icon.svg`, and `screenshot-1.png`).
 - Feature planning files/scripts live under `specs/`, `scripts/`, and `templates/`.
-- See `AGENTS.md` for the canonical build, lint, test, and distribution commands.
+- See `AGENTS.md` for local lint and test commands.
 
 ## Constraints
 

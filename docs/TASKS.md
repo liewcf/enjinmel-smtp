@@ -4,7 +4,7 @@ description: Current tasks, blockers, verification state, and recommended next a
 doc_type: task_state
 status: active
 created: 2026-07-03
-updated: 2026-12-18
+updated: 2026-12-25
 tags:
   - project-memory
   - tasks
@@ -24,24 +24,27 @@ related:
 
 - [x] Verify EnjinMel SMTP `0.2.5` compatibility with WordPress 7.1 (RC4, 2026-08-19; no code changes needed).
 - [x] Declare the `$admin_user` property in `tests/unit/AJAX_Handler_Test.php` to silence the PHP 8.2+ dynamic-property deprecation; re-verified the full suite against WordPress 7.1-RC4 with zero risky tests.
-- [ ] Commit the staged WordPress.org banner and PNG icon fallback assets, then verify the public plugin page after CDN propagation.
-- [ ] Follow the [local release plan](../tasks/plan.md) for `0.2.7`. Repeat tasks 6 and 7 with the new package before task 8.
+- [ ] Review Plugin Directory artwork separately from plugin releases.
+- [x] Published [0.2.7](../tasks/plan.md) on WordPress.org and GitHub. Verified the immutable release, its tag, and all 13 files in the attached ZIP.
 
 ## Blockers
 
-- Publishing the remaining visual assets is an externally visible SVN action that requires maintainer approval.
-- Real Enginemailer delivery testing needs explicit authorization.
+- No open release blockers for 0.2.7. The [inline image limitation](../RELEASE-NOTES-v0.2.7.md#known-limitation-for-inline-images) remains documented for this version.
 
 ## Recommended Next Action
 
-- Keep the December 10 `dist/enjinmel-smtp-0.2.6.zip` unchanged. It lacks the recipient and logging fixes. Build a separate `0.2.7` candidate from the reviewed source. Record its checksum and repeat the package, install, upgrade, and browser checks against that exact ZIP.
-- Review the lack of inline image support in the REST payload before release. Real delivery still requires approval for the send, test credential use, and recipient inbox.
+- For the separate artwork task, compare the banner and PNG icon with the current top-level SVN `assets/` directory before proposing any change.
 
 ## Done
 
-- 2026-12-18: Fixed excessive memory use for oversized attachment sets in local 0.2.7. Include the aggregate limit in pending package checks.
+- On December 24, 2026, the revised 0.2.7 candidate passed fresh installation, upgrade from 0.2.5, and [real delivery](../tasks/todo.md#8-verify-real-enginemailer-delivery). Verified the WordPress.org update offer and the immutable GitHub release. See the [release evidence](CHANGELOG_WORK.md#2026-12-24).
 
-- 2026-12-18: Fixed recipient rewriting in the local 0.2.7 source. Include this change in the pending package checks.
+- 2026-12-24: Verified the preserved candidate against both Git revisions. Moved the older ZIPs into `dist/archive/`.
+- 2026-12-20: Completed package, fresh install, upgrade, and browser checks for 0.2.7 with simulated delivery. See [test results](CHANGELOG_WORK.md#2026-12-20).
+
+- 2026-12-18: Fixed excessive memory use for oversized attachment sets in local 0.2.7.
+
+- 2026-12-18: Fixed recipient rewriting in the local 0.2.7 source.
 
 - 2026-12-18: Fixed and tested the `wp_mail()` failure return in the local 0.2.7 candidate. See the [test results](CHANGELOG_WORK.md#2026-12-18).
 

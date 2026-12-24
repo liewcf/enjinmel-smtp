@@ -4,7 +4,7 @@ description: Dated notes on changed files, deliverables, tooling, checks, and ve
 doc_type: work_log
 status: active
 created: 2026-07-03
-updated: 2026-12-18
+updated: 2026-12-25
 tags:
   - project-memory
   - changelog
@@ -20,6 +20,39 @@ related:
 ---
 
 # Work Changelog
+
+## 2026-12-25
+
+### Local release records
+
+- Verified a complete backup by restoring it separately. Fast-forwarded local `main` from `47f1386` to `f3493b0`. The release already included the installation guidance, FAQ, and inline image warning. Updated six local release records and the documentation and package indexes.
+- Saved the [official ZIP and checksums](../tasks/plan.md) separately from both candidates. All 13 local plugin files matched the tag and both published downloads. This local work sent no email and made no remote changes.
+
+## 2026-12-24
+
+### Delivery and publication
+
+- The authorized [RC2 test email](../tasks/todo.md#8-verify-real-enginemailer-delivery) reached the inbox seven seconds after the plugin logged it as sent.
+- Published EnjinMel SMTP 0.2.7 on WordPress.org in SVN revision `3889419`. Trunk and [the version tag](https://plugins.svn.wordpress.org/enjinmel-smtp/tags/0.2.7/) matched all 13 RC2 files. The directory artwork and 0.2.5 tag stayed unchanged. In isolated checks, WordPress 7.2 offered 0.2.7 to installations running 0.2.5 and no update to those running 0.2.7.
+- Published [immutable v0.2.7](https://github.com/liewcf/enjinmel-smtp/releases/tag/v0.2.7) at `f3493b0`. GitHub verified the release and asset. The attached ZIP matched the WordPress.org download byte for byte.
+
+### Candidate checks before publication
+
+- Documented the accepted inline image limitation in `readme.txt` and the 0.2.7 release notes. Only the readme changed inside the [RC2 ZIP](../tasks/plan.md). Preserved the December 20 candidate.
+- Verified all 13 installed files on two disposable WordPress 7.2 sites with PHP 8.4.28 and MySQL 8.4.11. The upgrade from WordPress.org 0.2.5 kept the plugin active and preserved the full settings, encrypted test value, and 20 log rows. Both versions omitted the inline image and kept the ordinary attachment in simulated requests.
+- The filtered export returned 13 matching rows. The invalid nonce and subscriber checks both blocked downloads. Isolated Chrome checked the controls using sanitized admin markup and the packaged scripts. WordPress update checks warned about blocked outbound requests.
+- Pressship 0.2.2 reported no local readme issues. The wrapper flagged unparsed WP-CLI output. WP-CLI emitted PHP 8.6 deprecation notices. On PHP 8.4, Plugin Check 2.2.0 passed in both update and new plugin modes. The remote readme validator did not run.
+- The WordPress.org dry run printed a plan for `tags/0.2.7`. An independent comparison with SVN trunk found 10 changed files, three unchanged files, and four removed copies of directory artwork. The dry run sent no email and made no SVN changes.
+
+### Initial local backup and package review
+
+- Backed up the checkout, SVN working copy, ZIPs, and test evidence. Verified a separate restore. Fast-forwarded `main` from `3240308` to `47f1386`. Only `SECURITY.md` changed upstream.
+- Preserved the [December 20 ZIP](../tasks/plan.md) and its checksums. All 13 files in that ZIP matched both commits. Archived the earlier ZIPs and updated the release guidance. The former root ZIP lacked `assets/js/settings.js` and differed from WordPress.org in six other files. The former `dist/enjinmel-smtp.zip` matched all 17 published files.
+- This initial review left plugin code unchanged and involved no sends or publication.
+
+## 2026-12-20
+
+- The 0.2.7 suite passed on WordPress 7.2 with PHP 7.4 and 8.0 through 8.6 (81 tests and 394 assertions per version). Package checks, fresh installation, upgrade from 0.2.5, and browser checks passed with simulated email. Inline images remained missing in both versions.
 
 ## 2026-12-18
 
